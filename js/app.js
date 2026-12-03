@@ -61,19 +61,92 @@ async function route(first = false, keepScroll = false) {
   const slug = slugFromHash();
   let next = SITE.pages.find(p => p.slug === slug && (!p.hidden || PREVIEW)) || SITE.pages[0];
   const changed = next !== PAGE;
-  if (!first && changed) { page.classList.add('out'); await wait(260); }
+  const wasLens = fields.type === 'kaleidoscope';
+  if (!first && changed) {
+    page.classList.add('out');
+    if (wasLens && fields.ok) {
+      // UNFOLD: the mirrors open out to a single pane while the next picture pours in
+      if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
+      fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
+      await wait(700);
+    } else await wait(260);
+  }
   PAGE = next;
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
-  if (changed && !first) { $('#fields').classList.add('out'); await wait(380); }
+  if (changed && !first && !wasLens) { $('#fields').classList.add('out'); await wait(380); }
+  fields.cur = {}; fields.tw = {}; fields.preview(null, 10); fields.mix = 0;
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
+  if (fields.type === 'kaleidoscope' && changed && !first) {
+    // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors
+    fields.cur.slices = 1; fields.cur.zoom = 90;
+    fields.tween('slices', null, 1300); fields.tween('zoom', null, 1300);
+  }
   if (PREVIEW) parent.postMessage({ type: 'route', slug: PAGE.slug, shaderError: err }, '*');
   render();
   $('#fields').classList.remove('out');
   page.classList.remove('out');
   if (!keepScroll && changed) scrollTo(0, 0);
-  drawMenu(); drawPin();
-  if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.55);
+  drawMenu(); drawPin(); drawHud();
+  if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.35);
   if (HARP.on) HARP.setDrone(!!PAGE.drone && droneWanted());
+}
+
+/* ── the reading strip: where the field holds still ───────────────── */
+function placeGlass() {
+  const col = page.querySelector('.column');
+  if (!col || SITE.site.glass === false || PAGE.glass === false) { fields.glassT = 0; return; }
+  const r = col.getBoundingClientRect();
+  const phone = innerWidth < 760;
+  fields.slit = { x0: r.left, x1: r.right, blur: phone ? 3.4 : 4.4, dark: phone ? 0.52 : 0.44, bevel: phone ? 14 : 28 };
+  fields.glassT = 1;
+}
+addEventListener('resize', () => PAGE && placeGlass());
+
+/* ── pictures pour into the field as you reach them ───────────────── */
+let feedObs = null;
+function wireFeed() {
+  feedObs?.disconnect();
+  if (!PAGE.feed) return;
+  const seen = new Set();
+  feedObs = new IntersectionObserver(es => {
+    for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+    const img = [...seen].pop();
+    fields.preview(img ? img.currentSrc || img.src : null, img ? 1400 : 900);
+  }, { rootMargin: '-38% 0px -38% 0px' });
+  page.querySelectorAll('figure img').forEach(i => feedObs.observe(i));
+}
+
+/* ── the readout: a hardware screen in the corner ─────────────────── */
+function drawHud() {
+  const h = $('#hud'); if (!h) return;
+  const list = SITE.pages.filter(p => !p.hidden);
+  const i = list.indexOf(PAGE);
+  h.querySelector('.n').textContent = `${String(Math.max(0, i)).padStart(2, '0')} / ${String(list.length - 1).padStart(2, '0')}`;
+  h.querySelector('.t').textContent = PAGE.slug === 'index' ? 'ÚLFUR HANSSON' : (PAGE.menuTitle || PAGE.title).replace(/<[^>]+>/g, '').toUpperCase();
+}
+function hudTick() {
+  const h = $('#hud .c'); if (!h || !fields) return;
+  const f = fields, ty = f.type;
+  let txt = '';
+  if (ty === 'kaleidoscope') txt = `${Math.round(f.P('slices'))} × MIRROR   ${(f.kmouse[0] * .005).toFixed(3)} ${(f.kmouse[1] * .005).toFixed(3)}`;
+  else if (ty === 'ripple') txt = `MELT ${f.P('scaleX')}   FLOW ${((f.flowDir ?? -f.P('direction') * Math.PI / 180) * -180 / Math.PI % 360 + 360).toFixed(0) % 360}°`;
+  else if (ty === 'parallax') txt = `${Math.round(f.P('layers'))} LAYERS   ${f.move[0].toFixed(0)} ${f.move[1].toFixed(0)}`;
+  else if (ty === 'cymatics') txt = `${Math.round(f.P('grains'))}K GRAINS`;
+  else if (ty === 'field') txt = `25 MAGNETS`;
+  if (HARP.on) txt += `   ${'▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(HARP.level * 8))]}`;
+  if (txt !== h.textContent) h.textContent = txt;
+}
+
+/* hovering a way into a page shows that page through the mirrors */
+function previewPage(p, on) {
+  if (!p || !fields.ok) return;
+  if (on) {
+    if (p.backdrop?.image) fields.preview(p.backdrop.image, 600);
+    if (fields.type === 'kaleidoscope') fields.tween('slices', p.lens?.slices ?? (3 + ((p.string ?? 0) % 9)), 900);
+  } else {
+    fields.preview(null, 700);
+    if (fields.type === 'kaleidoscope') fields.tween('slices', null, 1100);
+  }
 }
 
 /* ── menu, pin ────────────────────────────────────────────────────── */
@@ -89,7 +162,8 @@ function drawMenu() {
     else {
       const p = SITE.pages.find(p => p.slug === m.to);
       if (p === PAGE) a.classList.add('here');
-      a.addEventListener('pointerenter', () => HARP.on && p && HARP.strike(p.string ?? 0, 0.22));
+      a.addEventListener('pointerenter', () => { previewPage(p, true); HARP.on && p && HARP.strike(p.string ?? 0, 0.18); });
+      a.addEventListener('pointerleave', () => previewPage(p, false));
     }
     L.append(a);
   }
@@ -119,7 +193,7 @@ function drawPin() {
 function render() {
   rings = []; instruments = [];
   page.innerHTML = '';
-  const wrap = el('div', PAGE.layout === 'stage' ? 'stage' : 'column');
+  const wrap = el('div', PAGE.layout === 'stage' ? 'stage' : PAGE.layout === 'index' ? 'index' : 'column');
   const grid = PAGE.layout === 'stage' ? wrap : el('div', 'grid');
   if (grid !== wrap) wrap.append(grid);
   (PAGE.blocks || []).forEach((b, i) => {
@@ -134,6 +208,7 @@ function render() {
     grid.append(node);
   });
   page.append(wrap);
+  requestAnimationFrame(() => { placeGlass(); wireFeed(); });
   if (PREVIEW) page.querySelectorAll('[data-bi]').forEach(n => n.addEventListener('click', e => {
     if (e.target.closest('a,button,.face,.float,iframe')) return;
     parent.postMessage({ type: 'pick', index: +n.dataset.bi }, '*');
@@ -170,8 +245,11 @@ const BLOCKS = {
       body.append(t);
       if (it.note) body.append(html('div', 'n', md(it.note)));
       li.append(y, body);
-      li.addEventListener('pointerenter', () => HARP.on && HARP.touch(+li.dataset.s, 0.3));
-      li.addEventListener('pointerleave', () => HARP.release(+li.dataset.s));
+      li.addEventListener('pointerenter', () => {
+        if (PAGE.typefeed && fields.ok) fields.preview(fields.typeTexture(it.title || '', [it.year, it.note].filter(Boolean).join(' · ').replace(/<[^>]+>|\*/g, '').slice(0, 30)), 260);
+        HARP.on && HARP.strike(+li.dataset.s, 0.14);
+      });
+      li.addEventListener('pointerleave', () => { if (PAGE.typefeed) fields.preview(null, 900); });
       ul.append(li);
     });
     return ul;
@@ -195,12 +273,55 @@ const BLOCKS = {
     return d;
   },
   resonator: b => resonator(b),
+  lens: b => lens(b),
   instrument: b => {
     const { node, inst } = instrumentBlock(b, { soundOn, note, md, harpCfg: () => SITE.site.harp || {} });
     instruments.push(inst);
     return node;
   },
 };
+
+/* ── the lens: the index written on rings around the mirrors' centre ── */
+function lens(b) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const d = el('div', 'lens');
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-50 -50 100 100');
+  const pages = (SITE.site.menu || []).filter(m => m.label && !/^(https?:|mailto:)/.test(m.to) && !m.hidden)
+    .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && !x.p.hidden);
+  const ring = (id, r, cls, dur, rev) => {
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'turn ' + cls);
+    g.style.animationDuration = dur + 's'; if (rev) g.style.animationDirection = 'reverse';
+    const path = document.createElementNS(NS, 'path'); path.setAttribute('id', id);
+    path.setAttribute('d', `M 0 ${r} A ${r} ${r} 0 1 1 0 ${-r} A ${r} ${r} 0 1 1 0 ${r}`); path.setAttribute('fill', 'none');
+    const text = document.createElementNS(NS, 'text');
+    const tp = document.createElementNS(NS, 'textPath'); tp.setAttribute('href', '#' + id);
+    tp.setAttribute('textLength', (2 * Math.PI * r * 0.995).toFixed(2)); tp.setAttribute('lengthAdjust', 'spacing');
+    text.append(tp); g.append(path, text); svg.append(g);
+    return tp;
+  };
+  // outer ring: the pages, each a word you can enter
+  const outer = ring('lensA', b.radius ?? 41, 'words', b.speed ?? 180, false);
+  const cap = el('div', 'lenscap');
+  pages.forEach(({ m, p }, i) => {
+    const t = document.createElementNS(NS, 'tspan'); t.textContent = m.label.toUpperCase();
+    t.setAttribute('class', 'w'); t.dataset.to = p.slug;
+    t.addEventListener('pointerenter', () => { previewPage(p, true); cap.innerHTML = `<b>${esc(m.label)}</b>${esc(p.blurb || '')}`; cap.classList.add('on'); HARP.on && HARP.strike(p.string ?? 0, 0.18); });
+    t.addEventListener('pointerleave', () => { previewPage(p, false); cap.classList.remove('on'); });
+    t.addEventListener('click', () => { location.hash = p.slug; });
+    const dot = document.createElementNS(NS, 'tspan'); dot.textContent = '   •   '; dot.setAttribute('class', 'sep');
+    outer.append(t, dot);
+  });
+  // inner ring: who, in mono, turning the other way
+  const inner = ring('lensB', b.inner ?? 33.5, 'who', (b.speed ?? 180) * 0.7, true);
+  inner.textContent = (b.text || 'ÚLFUR HANSSON · COMPOSER · SOUND ARTIST · MAKER OF THE SEGULHARPA · REYKJAVÍK — NEW YORK ·').toUpperCase();
+  d.append(svg, cap);
+  // the rings lean toward the cursor, a little
+  d.addEventListener('pointermove', e => {
+    const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+    svg.style.transform = `perspective(900px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg)`;
+  });
+  return d;
+}
 
 /* ── the Ring: 25 sensors around a circle; play by angle, press by depth ─ */
 class Ring {
@@ -300,6 +421,7 @@ function startTick() {
   if (rafOn) return; rafOn = true;
   const loop = () => {
     rings.forEach(r => r.tick());
+    hudTick();
     instruments.forEach(i => i.draw());
     page.querySelectorAll('.list li').forEach(li => li.style.setProperty('--e', HARP.glow[+li.dataset.s].toFixed(3)));
     page.querySelectorAll('.meter').forEach(m => [...m.children].forEach((b, s) => b.style.setProperty('--e', HARP.glow[s].toFixed(3))));

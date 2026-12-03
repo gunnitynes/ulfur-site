@@ -114,3 +114,14 @@ studio/              the editor
   sources; check years and labels.
 - The site carries `noindex` while it is a draft. Remove it from `index.html` at
   launch.
+
+## Round 3 — the mirrors are the page
+
+- **Home is a lens.** The index is written on two rings that turn around the kaleidoscope's centre (block `lens`). Hovering a word pours that page's picture through the mirrors, refolds them to the page's `lens.slices`, and writes its `blurb` in the middle.
+- **The kaleidoscope is Cargo's own maths**, ported line for line: repeating texture, mirrored slices, two rotations, and the mouse offset (0.005 × smoothed px) that makes it lurch.
+- **Pages are a glass strip.** `layout: column` text sits in a frosted cut drawn *by the shader* (blur, bevel and chromatic edge), so the field keeps moving around it. Set `glass: false` on a page to switch it off.
+- **Pictures feed the field.** With `feed: true`, each picture you scroll past melts into the backdrop.
+- **Works is a catalogue.** `layout: index` sets the list in giant type. With `typefeed: true`, hovering a title writes it into the kaleidoscope.
+- **Transitions fold.** Leaving a kaleidoscope unfolds it to one slice, and arriving folds it back.
+- A hardware readout sits in the corner (page, number, live field state).
+- Play is no longer on the menu. It is still there at `#play` and from "◦ play it" on the Segulharpa page. Dream is off by default.

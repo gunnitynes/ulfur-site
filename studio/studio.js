@@ -226,6 +226,7 @@ const BLOCK_TYPES = {
   image:   { label: 'Picture', fields: [['src', 'image', 'Picture'], ['alt', 'text', 'Description (for screen readers)'], ['caption', 'text', 'Caption'], ['scale', 'number', 'Size % (empty = full)'], ...layoutFields()] },
   embed:   { label: 'Player / video', fields: [['url', 'url', 'Link — Spotify, SoundCloud, YouTube, Vimeo, Bandcamp embed'], ['height', 'number', 'Height px (optional)'], ...layoutFields()] },
   list:    { label: 'List (works, tracks)', fields: [['style', ['works', 'tracks'], 'Style'], ['items', 'items', 'Rows'], ['string0', 'number', 'First string (hovering a row plays it)'], ...layoutFields()] },
+  lens:    { label: 'Lens — the page index on two turning rings (home)', fields: [['radius', 'number', 'Outer ring radius (41)'], ['inner', 'number', 'Inner ring radius (33.5)'], ['speed', 'number', 'Seconds per turn (180)'], ['text', 'text', 'Inner ring text']] },
   harp:    { label: 'Playable harp', fields: [['caption', 'textarea', 'Caption beside it'], ...layoutFields()] },
   float:   { label: 'Floating object (front)', fields: [['src', 'image', 'Picture or GIF'], ['alt', 'text', 'Description'], ['size', 'number', 'Size (% of screen)'], ['ring', 'number', 'Sensor ring radius (0.3–0.6)'], ['playable', 'bool', 'Playable']] },
   resonator: { label: 'Resonance controls', fields: [] },
@@ -447,7 +448,16 @@ function pageTab(ed, pg) {
     $('input', s).oninput = null;
     ed.append(s);
   }
-  ed.append(field(pg, 'layout', ['column', 'stage'], 'Layout — column (text on the right, like the old site) or stage (one object in the middle)'));
+  ed.append(field(pg, 'layout', ['column', 'stage', 'index'], 'Layout — column (a frosted glass strip on the right, cut out of the moving field), stage (one object in the middle) or index (a catalogue of giant titles across the field)'));
+  ed.append(field(pg, 'blurb', 'text', 'One line shown in the middle of the home lens when this page is hovered'));
+  const ln = pg.lens = pg.lens || {};
+  ed.append(field(ln, 'slices', 'number', 'Mirrors — how many slices the home kaleidoscope folds into while this page is hovered', () => { if (!Object.keys(ln).length) delete pg.lens; }));
+  ed.append(field(pg, 'feed', 'bool', 'Pictures pour into the field as you scroll past them'));
+  ed.append(field(pg, 'typefeed', 'bool', 'Hovering a list row writes its title into the field (best on a kaleidoscope)'));
+  ed.append(h('label', { class: 'k' }, 'Glass strip behind the text'));
+  const gl = h('input', { type: 'checkbox' }); gl.checked = pg.glass !== false;
+  gl.onchange = () => { if (gl.checked) delete pg.glass; else pg.glass = false; changed('site'); };
+  ed.append(gl);
   const sw = h('div');
   sw.append(h('label', { class: 'k' }, 'Its string — sounds when the page opens and when its menu link is touched'));
   const row = h('div', { class: 'param' });

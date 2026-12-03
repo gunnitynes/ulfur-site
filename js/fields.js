@@ -27,6 +27,7 @@ precision highp float;
 uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_down; uniform float u_dpr;
 uniform sampler2D u_tex; uniform vec2 u_texRes; uniform float u_hasTex;
 uniform float u_str[25]; uniform float u_level; uniform float u_scroll; uniform float u_fade;
+uniform sampler2D u_tex2; uniform vec2 u_tex2Res; uniform float u_mix;   // a second picture poured in
 out vec4 outColor;
 #define PI 3.14159265
 vec2 cover(vec2 uv){ // uv 0..1 of screen -> texture uv, like CSS background-size:cover
@@ -35,6 +36,13 @@ vec2 cover(vec2 uv){ // uv 0..1 of screen -> texture uv, like CSS background-siz
   return (uv-.5)*s+.5;
 }
 float str(int i){ return u_str[i]; }
+vec2 coverR(vec2 uv, vec2 R){ float rs=u_res.x/u_res.y, rt=R.x/max(1.,R.y); vec2 s = rs>rt ? vec2(1., rt/rs) : vec2(rs/rt, 1.); return (uv-.5)*s+.5; }
+// the page picture, with whatever is being poured in mixed over it (screen uv, cover-fitted)
+vec3 pic(vec2 uv){
+  vec3 a = texture(u_tex, coverR(uv, u_texRes)).rgb;
+  if (u_mix <= 0.) return a;
+  return mix(a, texture(u_tex2, coverR(uv, u_tex2Res)).rgb, u_mix);
+}
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 `;
 
@@ -45,45 +53,52 @@ export const BACKDROPS = {
   none: { label: 'None (plain colour)', params: {} },
 
   kaleidoscope: {
-    label: 'Kaleidoscope',
+    label: 'Kaleidoscope (Cargo, exact)',
     params: {
       slices:        { min: 2, max: 64, step: 1, def: 24, label: 'Slices' },
       zoom:          { min: 20, max: 600, step: 1, def: 217, label: 'Zoom %' },
       baseRotation1: { min: -180, max: 180, step: 1, def: 0, label: 'Rotation A' },
-      rotationSpeed1:{ min: -20, max: 20, step: 0.1, def: -3, label: 'Speed A' },
+      rotationSpeed1:{ min: -100, max: 100, step: 0.5, def: -3, label: 'Speed A' },
       baseRotation2: { min: -180, max: 180, step: 1, def: -148, label: 'Rotation B' },
-      rotationSpeed2:{ min: -20, max: 20, step: 0.1, def: 3, label: 'Speed B' },
+      rotationSpeed2:{ min: -100, max: 100, step: 0.5, def: 3, label: 'Speed B' },
       rotationCenterX:{ min: 0, max: 100, step: 1, def: 21, label: 'Centre X %' },
       rotationCenterY:{ min: 0, max: 100, step: 1, def: 66, label: 'Centre Y %' },
       mirrorSlices:  { type: 'bool', def: true, label: 'Mirror slices' },
       hasMouseInteraction: { type: 'bool', def: true, label: 'Follows the mouse' },
-      listen:        { min: 0, max: 1, step: 0.01, def: 0.6, label: 'Listens to the harp' },
-      turn:          { min: 0, max: 1, step: 0.01, def: 0.35, label: 'Sound turns the mirrors' },
+      mouseAmount:   { min: 0, max: 300, step: 1, def: 100, label: 'Mouse strength %' },
+      listen:        { min: 0, max: 1, step: 0.01, def: 0.3, label: 'Listens to the harp' },
     },
+    // This is Cargo's own kaleidoscope maths, line for line: the mouse slides
+    // the picture through the mirrors by 0.005 × the cursor position in pixels,
+    // so a sweep across the screen moves it several whole tiles — radical.
     frag: `
 uniform float slices, zoom, baseRotation1, rotationSpeed1, baseRotation2, rotationSpeed2,
-  rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, listen, turn;
-uniform float u_spin;
+  rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, mouseAmount, listen;
+uniform vec2 u_kmouse;
+vec3 kpic(sampler2D t, vec2 uv, vec2 R){
+  vec2 zm = vec2(1.5/(zoom/100.) * (R.y/max(1.,R.x)), 1.5/(zoom/100.));
+  vec2 q = uv*zm + u_kmouse*mouseAmount/100.*hasMouseInteraction;
+  vec2 w = vec2(q.x, -q.y);                         // our pictures are stored upside down
+  return textureGrad(t, fract(w), dFdx(w), dFdy(w)).rgb;
+}
 void main(){
-  vec2 p = (gl_FragCoord.xy - .5*u_res)/min(u_res.x,u_res.y);
-  vec2 m = (u_mouse-.5) * hasMouseInteraction;
-  float t = u_time;
-  float r = length(p);
-  float a = atan(p.y,p.x) + radians(baseRotation1 + rotationSpeed1*t) + m.x*.6 + u_spin*turn;
-  float seg = 2.*PI/max(2.,floor(slices));
-  float k = floor(a/seg);
-  a = mod(a, seg);
-  if (mirrorSlices > .5) a = abs(a - seg*.5);
-  float z = zoom/100. * (1. - u_level*.10*listen);
-  vec2 q = r*vec2(cos(a),sin(a)) / z;
-  q = rot(radians(baseRotation2 + rotationSpeed2*t) - u_spin*turn*.7 + m.y*.4) * q;
-  vec2 c = vec2(rotationCenterX, rotationCenterY)/100. + m*.08;
-  vec2 uv = c + q; // texture treated as square, as on the original site
-  vec3 col = texture(u_tex, uv).rgb;
+  vec2 aspect = vec2(u_res.x/u_res.y, 1.);
+  vec2 position = -aspect + 2.*gl_FragCoord.xy/u_res*aspect;
+  float radius = length(position);
+  float sliceAngle = 2.*PI/(2.*max(1., floor(slices)));
+  float angle = atan(position.y, position.x) + radians(baseRotation1);
+  float slice = mod(angle + u_time*rotationSpeed1/1e4*50., sliceAngle*2.);
+  if (mirrorSlices*slice > sliceAngle) slice = 2.*sliceAngle - slice;
+  float rot2 = radians(baseRotation2) + u_time*rotationSpeed2/1e4*50.;
+  vec2 rv = vec2(sin(rot2), cos(rot2));
+  vec2 pos = vec2(cos(slice), sin(slice))*radius + vec2(rotationCenterX, rotationCenterY)/100.;
+  vec2 uv = vec2(pos.x*rv.y + pos.y*rv.x, pos.y*rv.y - pos.x*rv.x);
+  vec3 col = kpic(u_tex, uv, u_texRes);
+  if (u_mix > 0.) col = mix(col, kpic(u_tex2, uv, u_tex2Res), u_mix);
+  // the harp, if it rings, lights its wedges
+  float k = floor((angle + u_time*rotationSpeed1/1e4*50.)/sliceAngle);
   int si = int(mod(mod(k, 25.) + 25., 25.));
-  float e = str(si);
-  col *= 1. + listen*(e*.55 + u_level*.25*smoothstep(.5,0.,r));
-  col += listen*e*.12*vec3(.85,.95,1.);
+  col *= 1. + listen*(u_str[si]*.6 + u_level*.3);
   outColor = vec4(col, u_fade);
 }` },
 
@@ -146,7 +161,7 @@ void main(){
     nrm = normalize(vec3(-hx*7.*waves, -hy*7.*waves, 1.));
   }
   vec2 uvd = (px + off)/css;
-  vec3 col = texture(u_tex, cover(vec2(uvd.x, 1.-uvd.y))).rgb;
+  vec3 col = pic(vec2(uvd.x, 1.-uvd.y));
   float sp = pow(max(dot(nrm, normalize(vec3(-.45,.55,1.))), 0.), 70.);
   col += shine * sp * .9 * vec3(.9,.96,1.);
   // Faraday crests catch the light: the chord drawn as a lattice on the surface
@@ -444,6 +459,39 @@ void main(){
   o = vec4(u_col * max(a, .12) * u_bright, 1.);
 }`;
 
+/* the reading strip: the one place the field holds still — frosted glass with a
+   refracting bevel and a hairline of light at each edge */
+const GLASS_FS = `#version 300 es
+precision highp float; out vec4 o;
+uniform sampler2D u_scene; uniform vec2 u_res; uniform vec4 u_slit; uniform float u_blur, u_dark, u_amt, u_dpr;
+void main(){
+  vec2 uv = gl_FragCoord.xy/u_res;
+  float x = gl_FragCoord.x, x0 = u_slit.x, x1 = u_slit.y, B = u_slit.z;
+  vec3 col = texture(u_scene, uv).rgb;
+  float inside = smoothstep(x0-1., x0+1., x) * (1. - smoothstep(x1-1., x1+1., x));
+  if (inside > 0. && u_amt > 0.){
+    float d = min(x - x0, x1 - x);                    // distance into the glass
+    float bev = pow(clamp(1. - d/B, 0., 1.), 2.);     // the bevel bends light outward
+    float dir = (x - x0 < x1 - x) ? -1. : 1.;
+    vec2 off = vec2(dir*bev*34.*u_dpr/u_res.x, 0.);
+    vec3 g = vec3(0.);
+    for (int i=0;i<5;i++){
+      vec2 j = vec2(float(i-2)*1.7, float((i*3)%5-2)*1.7)*u_dpr/u_res*exp2(u_blur)*.5;
+      g.r += textureLod(u_scene, uv + off*1.06 + j, u_blur).r;
+      g.g += textureLod(u_scene, uv + off + j, u_blur).g;
+      g.b += textureLod(u_scene, uv + off*.94 + j, u_blur).b;
+    }
+    g /= 5.;
+    float l = dot(g, vec3(.299,.587,.114));
+    g = mix(vec3(l), g, .75) * (1. - u_dark);
+    g += bev*.05;
+    col = mix(col, g, inside*u_amt);
+  }
+  float edge = smoothstep(1.5*u_dpr, 0., abs(x - x0)) + smoothstep(1.5*u_dpr, 0., abs(x - x1));
+  col += edge * .22 * u_amt;
+  o = vec4(col, 1.);
+}`;
+
 /* ── renderer ─────────────────────────────────────────────────────── */
 export class Fields {
   constructor(canvas) {
@@ -459,6 +507,11 @@ export class Fields {
     this.flowOff = [0, 0]; this.flowDir = null; this.mCum = [0, 0]; this.mSmooth = [0, 0]; this.mDelta = [0, 0];
     this.move = [0, 0]; this.pMouse = null;
     this.newDrops = []; this.hands = new Map(); this.spin = 0; this.farPh = new Float32Array(8);
+    this.kmouse = [-1, -1]; this.kmouseT = [0, 0];
+    this.tw = {}; this.cur = {};                 // animated overrides of any parameter
+    this.mix = 0; this.mixT = 0; this.tex2 = null;  // a second picture poured in
+    this.slit = null; this.glassAmt = 0;         // the reading strip, {x0, x1} css px
+
     if (!this.ok) return;
     const gl = this.gl;
     this.floatOK = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
@@ -471,6 +524,9 @@ export class Fields {
     const pt = e => [e.clientX / innerWidth, 1 - e.clientY / innerHeight];
     addEventListener('pointermove', e => {
       this.mouseT = pt(e);
+      // Cargo: mouse in px, scaled by a factor that depends on zoom, smoothed later
+      const z = (this.P('zoom') ?? 217) / 100 / 5, r = 0.35 * z + (1 - z);
+      this.kmouseT = [r * e.clientX * r, r * e.clientY * r];
       this._mouseFlow(e);
       if (this.type === 'ripple') this._trail(e);
       if (this.hands.has(e.pointerId)) this.hands.set(e.pointerId, pt(e));
@@ -486,6 +542,49 @@ export class Fields {
     document.addEventListener('pointerleave', () => this.hands.delete('hover'));
     this._frame = this._frame.bind(this);
     requestAnimationFrame(this._frame);
+  }
+
+  /** Animate a parameter to a value (ms); pass null to let it return to the page's own. */
+  tween(k, to, ms = 700) {
+    const from = this.cur[k] ?? this.P(k);
+    if (to === null) to = (this.params || {})[k] ?? (BACKDROPS[this.type]?.params?.[k]?.def);
+    this.tw[k] = { from: +from, to: +to, t0: performance.now(), ms, release: arguments[1] === null };
+  }
+  /** Pour a picture (url, or a texture from typeTexture) into the field; null drains it. */
+  async preview(src, ms = 500) {
+    this._pv = src;
+    if (!src) { this.mixT = 0; this.mixMs = ms; return; }
+    const tex = typeof src === 'string' ? await this._tex(src) : src;
+    if (this._pv !== src || !tex) return;
+    if (this.tex2 !== tex && this.mix > 0.05) { this.mix = 0; }
+    this.tex2 = tex; this.mixT = 1; this.mixMs = ms;
+  }
+  /** Draw words into a texture so they can be seen through the mirrors. */
+  typeTexture(main, sub = '', opts = {}) {
+    const S = 1024;
+    const c = this._typeCanvas = this._typeCanvas || Object.assign(document.createElement('canvas'), { width: S, height: S });
+    const g = c.getContext('2d');
+    g.fillStyle = opts.ground || '#000'; g.fillRect(0, 0, S, S);
+    if (opts.image) { g.globalAlpha = 0.45; g.drawImage(opts.image, 0, 0, S, S); g.globalAlpha = 1; }
+    g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+    const words = String(main).toUpperCase().split(/\s+/);
+    let size = 230; g.font = `700 ${size}px Karla, sans-serif`;
+    const widest = Math.max(...words.map(w => g.measureText(w).width));
+    size = Math.min(260, size * (S * 0.9) / Math.max(1, widest)); g.font = `700 ${size}px Karla, sans-serif`;
+    words.forEach((w, i) => g.fillText(w, S * 0.05, S * 0.18 + (i + 1) * size * 0.86));
+    if (sub) { g.font = `400 54px "Space Mono", monospace`; g.fillText(String(sub), S * 0.05, S * 0.12); }
+    const gl = this.gl;
+    const t = this._typeTex = this._typeTex || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+    // a fresh object each time so preview() sees a change
+    return { t, w: S, h: S, id: Math.random() };
   }
 
   _sh(type, src) {
@@ -544,7 +643,7 @@ export class Fields {
     }
     return err;
   }
-  P(k) { const s = (BACKDROPS[this.type]?.params || {})[k]; return this.params?.[k] ?? s?.def; }
+  P(k) { if (k in this.cur) return this.cur[k]; const s = (BACKDROPS[this.type]?.params || {})[k]; return this.params?.[k] ?? s?.def; }
 
   _cssFallback(bd) {
     document.documentElement.style.background = bd.image ? `#000 url(${bd.image}) center/cover fixed` : '#05060a';
@@ -672,6 +771,20 @@ export class Fields {
     this.mDelta = [0, 0];
     this.mCum[0] += this.mSmooth[0] * f60; this.mCum[1] += this.mSmooth[1] * f60;
 
+    // Cargo kaleidoscope mouse: 20 % of the way each frame
+    if (this.kmouse[0] === -1) this.kmouse = [...this.kmouseT];
+    else { const k = 1 - Math.pow(0.8, f60); this.kmouse[0] += (this.kmouseT[0] - this.kmouse[0]) * k; this.kmouse[1] += (this.kmouseT[1] - this.kmouse[1]) * k; }
+    // tweens
+    for (const [k, tw] of Object.entries(this.tw)) {
+      const p = Math.min(1, (now - tw.t0) / tw.ms), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      this.cur[k] = tw.from + (tw.to - tw.from) * e;
+      if (p >= 1) { delete this.tw[k]; if (tw.release) delete this.cur[k]; }
+    }
+    this.glassAmt += ((this.slit ? (this.glassT ?? 1) : 0) - this.glassAmt) * (1 - Math.exp(-dt * 5));
+    // pouring
+    this.mix += (this.mixT - this.mix) * (1 - Math.exp(-dt * 3000 / (this.mixMs || 500)));
+    if (this.mix < 0.002 && this.mixT === 0) this.mix = 0;
+
     if (this.type === 'ripple') this._liquidStep(f60, t, g);
     if (this.type === 'parallax') {
       const sp = this.P('speed') / 10 * (1 + HARP.level * this.P('listen') * 2);
@@ -680,7 +793,10 @@ export class Fields {
     }
     this.prev.set(g);
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // with a reading strip, draw the field off-screen first, then lay the glass on it
+    const glass = this.slit && this.glassAmt > 0.001 && this._sceneTarget(w, h);
+    this.outFB = glass ? this.scene.fb : null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.outFB);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.prog);
     const L = this.loc, u1 = (n, v) => L[n] && gl.uniform1f(L[n], v);
@@ -700,17 +816,51 @@ export class Fields {
     u1('u_hasTex', this.tex ? 1 : 0);
     if (this.type === 'parallax') L.u_move && gl.uniform2f(L.u_move, this.move[0] + this.mCum[0], this.move[1] + this.mCum[1]);
     if (this.type === 'ripple') this._liquidUniforms(L);
+    L.u_kmouse && gl.uniform2f(L.u_kmouse, 0.005 * this.kmouse[0], 0.005 * this.kmouse[1]);
+    const t2 = this.tex2 || this.blank;
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
+    L.u_tex2Res && gl.uniform2f(L.u_tex2Res, t2.w, t2.h);
+    u1('u_mix', this.tex2 ? this.mix : 0);
+    gl.activeTexture(gl.TEXTURE0);
     const spec = (BACKDROPS[this.type] || {}).params || {};
     for (const [k, s] of Object.entries(spec)) {
       if (!L[k]) continue;
-      const v = this.params[k] ?? s.def;
+      const v = this.cur[k] ?? this.params[k] ?? s.def;
       if (s.type === 'color') { const [r, gg, b] = hex(v); gl.uniform3f(L[k], r, gg, b); }
       else if (s.type === 'select') gl.uniform1f(L[k], Math.max(0, s.options.findIndex(o => o[0] === v)));
       else gl.uniform1f(L[k], s.type === 'bool' ? (v ? 1 : 0) : +v);
     }
-    if (this.type === 'none') { const [r, gg, b] = hex(this.bgColor); gl.clearColor(r, gg, b, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (this.type === 'none') { const [r, gg, b] = hex(this.bgColor); gl.clearColor(r, gg, b, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    else { this._quad(); if (this.type === 'cymatics') this._sand(t, w, h, dpr); }
+    if (glass) this._glass(w, h, dpr, dt);
+  }
+
+  _sceneTarget(w, h) {
+    if (this.scene && this.scene.w === w && this.scene.h === h) return true;
+    const gl = this.gl;
+    if (this.scene) { gl.deleteTexture(this.scene.t); gl.deleteFramebuffer(this.scene.fb); }
+    this.scene = this._target(w, h, 'rgba8');
+    if (!this.scene) return false;
+    gl.bindTexture(gl.TEXTURE_2D, this.scene.t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    this.glassProg = this.glassProg || this._prog(GLASS_FS);
+    return true;
+  }
+  _glass(w, h, dpr) {
+    const gl = this.gl, P = this.glassProg, sl = this.slit;
+    gl.bindTexture(gl.TEXTURE_2D, this.scene.t); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    gl.useProgram(P.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.scene.t); gl.uniform1i(P.loc.u_scene, 0);
+    gl.uniform2f(P.loc.u_res, w, h);
+    gl.uniform4f(P.loc.u_slit, sl.x0 * dpr, sl.x1 * dpr, (sl.bevel ?? 26) * dpr, 0);
+    gl.uniform1f(P.loc.u_blur, (sl.blur ?? 4.2) + Math.log2(dpr));
+    gl.uniform1f(P.loc.u_dark, sl.dark ?? 0.42);
+    gl.uniform1f(P.loc.u_amt, this.glassAmt);
+    gl.uniform1f(P.loc.u_dpr, dpr);
     this._quad();
-    if (this.type === 'cymatics') this._sand(t, w, h, dpr);
   }
 
   /* ── liquid ── */
@@ -819,7 +969,7 @@ export class Fields {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sand.b.fb); this._quad();
       [this.sand.a, this.sand.b] = [this.sand.b, this.sand.a];
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.outFB || null); gl.viewport(0, 0, w, h);
     const D = this.sandDraw; gl.useProgram(D.p);
     gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sand.a.t); gl.uniform1i(D.loc.u_state, 0);

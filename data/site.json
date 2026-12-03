@@ -15,10 +15,6 @@
     "to": "segulharpa"
    },
    {
-    "label": "Play",
-    "to": "play"
-   },
-   {
     "label": "Arborescence",
     "to": "arborescence"
    },
@@ -51,15 +47,16 @@
    "brightness": 0.5,
    "beating": 0.5,
    "reverb": 0.55,
-   "volume": 0.7,
+   "volume": 0.55,
    "drone": "media/harp_drones.mp3",
    "droneVolume": 0.55,
    "resonance": 0.5,
    "harmonics": 5,
    "stiffness": 0.25,
    "body": 0.5,
-   "dream": true
-  }
+   "dream": false
+  },
+  "glass": true
  },
  "pages": [
   {
@@ -87,11 +84,14 @@
    },
    "blocks": [
     {
+     "type": "lens"
+    },
+    {
      "type": "float",
      "src": "images/floating-segulharpa.gif",
      "alt": "The Segulharpa, floating",
-     "size": 46,
-     "playable": true
+     "size": 40,
+     "playable": false
     }
    ]
   },
@@ -157,7 +157,12 @@
      "width": "half",
      "text": "He has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
     }
-   ]
+   ],
+   "blurb": "biography · painting by TM Davy",
+   "lens": {
+    "slices": 6
+   },
+   "feed": false
   },
   {
    "slug": "segulharpa",
@@ -201,8 +206,8 @@
      "text": "The Segulharpa is an electromagnetic acoustic instrument, created by Úlfur Hansson. Its unique sound comes from the merging of two worlds, the electronic and the acoustic."
     },
     {
-     "type": "harp",
-     "caption": "Touch it. Hold for longer, press harder (or hold Shift) to climb the harmonics. Or type: every letter is a string."
+     "type": "small",
+     "text": "[◦ play it](#play)"
     },
     {
      "type": "small",
@@ -243,7 +248,12 @@
      "type": "bullets",
      "count": 1
     }
-   ]
+   ],
+   "blurb": "the electromagnetic harp",
+   "lens": {
+    "slices": 12
+   },
+   "feed": true
   },
   {
    "slug": "play",
@@ -279,7 +289,11 @@
      "xray": 0.12,
      "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase and leave it in a link for someone."
     }
-   ]
+   ],
+   "blurb": "play the harp",
+   "lens": {
+    "slices": 25
+   }
   },
   {
    "slug": "arborescence",
@@ -365,25 +379,30 @@
      "type": "embed",
      "url": "https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww"
     }
-   ]
+   ],
+   "blurb": "album · 2017",
+   "lens": {
+    "slices": 3
+   },
+   "feed": true
   },
   {
    "slug": "works",
    "title": "Works",
-   "layout": "column",
+   "layout": "index",
    "string": 20,
    "backdrop": {
-    "type": "field",
-    "image": "images/quarry.jpg",
+    "type": "kaleidoscope",
+    "image": "images/segulharpa-wiring.jpg",
     "params": {
-     "lines": 26,
-     "radius": 0.42,
-     "thickness": 0.9,
-     "idle": 0.18,
-     "drift": 0.3,
-     "color": "#7f93a3",
-     "bg": "#05060a",
-     "image": 0.12
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
     }
    },
    "blocks": [
@@ -522,7 +541,12 @@
       }
      ]
     }
-   ]
+   ],
+   "blurb": "records · compositions · instruments",
+   "lens": {
+    "slices": 9
+   },
+   "typefeed": true
   },
   {
    "slug": "resonance",
@@ -560,7 +584,11 @@
      "width": "half",
      "text": "The microphone stays in your browser. Nothing is recorded or sent anywhere. Headphones keep the strings from feeding back into themselves — or don’t use them, and let the room join in."
     }
-   ]
+   ],
+   "blurb": "outside sound through 25 strings",
+   "lens": {
+    "slices": 5
+   }
   }
  ]
 }

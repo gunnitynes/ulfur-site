@@ -167,3 +167,102 @@ body.preview [data-bi].sel { outline: 1px solid var(--accent); outline-offset: 4
 .instrument select { font: 1.2rem 'Space Mono', monospace; background: rgba(0,0,0,.4); color: #fff; border: 1px solid var(--line); padding: .2rem .4rem; }
 .instrument .status, .instrument .caption { text-align: center; opacity: .65; font: 1.2rem 'Space Mono', monospace; }
 .instrument .caption { max-width: 60rem; margin: 1.6rem auto 0; display: block; }
+
+/* ════════════════════════════════════════════════════════════════════
+   ROUND 3 — the mirrors are the page
+   home: the index is written on two rings turning around the mirrors'
+   centre. pages: text sits in a frosted glass strip cut out of the
+   moving field (drawn by the shader, not by CSS). works: a catalogue of
+   giant type that pours each title into the kaleidoscope.
+   ════════════════════════════════════════════════════════════════════ */
+:root { --strip: clamp(36rem, 38vw, 66rem); --edge: 5vw; }
+
+/* ── the strip ── */
+.column {
+  width: var(--strip); margin: 0 var(--edge) 0 auto;
+  padding: 11rem 3.4rem 16rem; text-shadow: none;
+}
+.column .grid > .blk:first-child .text, .column .grid > .blk:first-child { font-size: clamp(2.6rem, 2.3vw, 3.8rem); line-height: 1.05; letter-spacing: -.015em; margin-bottom: 1.2rem; }
+.column .grid > .blk:first-child b { display: block; }
+.column figure { margin-inline: -3.4rem; }
+.column figure img { width: 100%; }
+.column figure .caption { padding-inline: 3.4rem; }
+.column .small, .column .bullets { font-size: 1.25rem; }
+#pin { left: 2.6rem; right: auto; bottom: 2.8rem; flex-direction: column; gap: .2rem; }
+
+/* ── the readout ── */
+#hud {
+  position: fixed; top: 2.8rem; right: calc(var(--edge) + var(--strip) + 2.6rem); z-index: 18; pointer-events: none;
+  font: 1rem/1.5 'Space Mono', monospace; letter-spacing: .18em; text-align: right;
+  display: grid; justify-items: end; text-shadow: 0 0 8px rgba(0,0,0,.7);
+}
+#hud .t { font-size: 1.05rem; }
+#hud .n { opacity: .55; }
+#hud .c { opacity: .55; white-space: pre; font-size: .95rem; letter-spacing: .12em; min-height: 1.5em; }
+
+/* ── home: the lens ── */
+.stage > * { grid-area: 1 / 1; }
+.lens { position: relative; width: min(94vmin, 104rem); aspect-ratio: 1; pointer-events: none; }
+.lens svg { width: 100%; height: 100%; overflow: visible; transition: transform 1.4s cubic-bezier(.2,.7,.1,1); }
+.lens .turn { transform-origin: 0 0; transform-box: view-box; animation: spin 180s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lens text { fill: #fff; paint-order: stroke; stroke: rgba(5,6,10,.55); stroke-width: .7px; stroke-linejoin: round; }
+.lens .words text { font: 700 3.05px Karla, sans-serif; letter-spacing: .32px; }
+.lens .w { pointer-events: auto; cursor: pointer; transition: fill .3s, opacity .3s; }
+.lens .words:hover .w { opacity: .38; }
+.lens .words .w:hover { opacity: 1; fill: var(--accent); filter: drop-shadow(0 0 1.2px var(--accent)); }
+.lens .words:hover, .lens:has(.w:hover) .turn { animation-play-state: paused; }
+.lens .sep { opacity: .45; }
+.lens .who text { font: 400 1.55px 'Space Mono', monospace; letter-spacing: .5px; opacity: .8; stroke-width: .45px; }
+.lenscap {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font: 1.15rem/1.5 'Space Mono', monospace; letter-spacing: .14em; text-transform: uppercase;
+  text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; white-space: nowrap;
+  text-shadow: 0 0 10px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.6);
+}
+.lenscap b { display: block; font: 700 clamp(3.6rem, 7vmin, 8rem)/1 Karla, sans-serif; letter-spacing: -.02em; text-transform: none; margin-bottom: .8rem; }
+.lenscap.on { opacity: 1; }
+.stage:has(.lenscap.on) .float, .stage:has(.w:hover) .float { opacity: .0; transition: opacity .5s; }
+.stage .float { transition: opacity .8s; }
+
+/* ── works: the catalogue ── */
+.index { padding: 13rem var(--edge) 18rem calc(var(--edge) + 16rem); text-shadow: 0 0 18px rgba(0,0,0,.75), 0 0 3px rgba(0,0,0,.6); }
+.index .grid { display: block; }
+.index .small { font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; opacity: .7; margin: 6rem 0 1.4rem; }
+.index .blk:first-child { font-size: clamp(3rem, 3vw, 4.4rem); max-width: 70rem; }
+.index .list { max-width: none; font-size: 1.15rem; }
+.index .list li { grid-template-columns: 7rem 1fr; padding: .2rem 0 .5rem; border: 0; align-items: baseline; }
+.index .list li:last-child { border: 0; }
+.index .list .t { font: 700 clamp(3.2rem, 5.4vw, 9rem)/.95 Karla, sans-serif; letter-spacing: -.03em; transition: transform .5s cubic-bezier(.2,.7,.1,1), opacity .3s; display: inline-block; transform-origin: left; }
+.index .list .n { grid-column: 2; font-size: 1.1rem; opacity: 0; max-height: 0; overflow: hidden; transition: opacity .4s, max-height .5s; letter-spacing: .08em; }
+.index .list:hover li .t { opacity: .32; }
+.index .list li:hover .t { opacity: 1; transform: translateX(1.6rem); }
+.index .list li:hover .n { opacity: .8; max-height: 6em; }
+.index .list li::after { display: none; }
+.index .list.tracks .t { font-size: clamp(2.2rem, 3vw, 4.6rem); }
+
+@media (max-width: 760px) {
+  :root { --strip: 100%; --edge: 0px; }
+  .column { padding: 9rem 2.4rem 14rem; margin: 0; }
+  .column figure { margin-inline: -2.4rem; }
+  .column figure .caption { padding-inline: 2.4rem; }
+  #pin { left: 2.4rem; flex-direction: row; gap: 2.4rem; }
+  #hud { top: 2.2rem; right: 2rem; font-size: .9rem; }
+  #hud .c { display: none; }
+  .lens { width: 98vmin; }
+  .lens .who { display: none; }
+  .lenscap b { font-size: 3.4rem; }
+  .index { padding: 9rem 2.2rem 14rem; }
+  .index .list li { grid-template-columns: 1fr; }
+  .index .list .y { font-size: 1rem; }
+  .index .list .n { grid-column: 1; opacity: .65; max-height: none; }
+  .index .list .t { font-size: 3.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lens .turn { animation: none; } }
+body:has(#page .index) #hud, body:has(#page .stage) #hud { right: 2.6rem; }
+@media (max-width: 760px) { #hud { right: 2rem; } #page .column ~ #hud { display: none; } }
+.column .grid > .half:not(figure), .column .grid > .third:not(figure) { flex-basis: 100%; }
+.column .grid > .blk:first-child + .half:not(figure) { margin-bottom: 1.4rem; }
+@media (max-width: 760px) {
+  body::after { height: 11rem; background: linear-gradient(to top, rgba(5,6,10,.96) 35%, rgba(5,6,10,0)); }
+}
