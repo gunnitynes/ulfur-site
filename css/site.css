@@ -156,3 +156,14 @@ body.preview [data-bi].sel { outline: 1px solid var(--accent); outline-offset: 4
 @media (prefers-reduced-motion: reduce) {
   #page, #fields { transition: none; }
 }
+
+/* ── the instrument (Play page) ── */
+.instrument { margin: 1rem 0 3rem; }
+.surface-wrap { position: relative; width: min(100%, 78vh); margin: 0 auto; }
+.surface { display: block; width: 100%; aspect-ratio: 1; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.readout { text-align: center; font: 1.2rem 'Space Mono', monospace; opacity: .7; min-height: 1.6em; margin-top: .4rem; }
+.instrument .controls { justify-content: center; margin: 1.6rem 0 .4rem; }
+.instrument .controls button:disabled { opacity: .3; cursor: default; }
+.instrument select { font: 1.2rem 'Space Mono', monospace; background: rgba(0,0,0,.4); color: #fff; border: 1px solid var(--line); padding: .2rem .4rem; }
+.instrument .status, .instrument .caption { text-align: center; opacity: .65; font: 1.2rem 'Space Mono', monospace; }
+.instrument .caption { max-width: 60rem; margin: 1.6rem auto 0; display: block; }

@@ -1,522 +1,566 @@
 {
-  "site": {
-    "title": "Úlfur",
-    "description": "Úlfur Hansson — Icelandic composer, sound artist and maker of the Segulharpa, the electromagnetic harp.",
-    "text": "#ffffff",
-    "accent": "#dff3ff",
-    "ground": "#05060a",
-    "menu": [
-      {
-        "label": "Information",
-        "to": "information"
-      },
-      {
-        "label": "Segulharpa",
-        "to": "segulharpa"
-      },
-      {
-        "label": "Arborescence",
-        "to": "arborescence"
-      },
-      {
-        "label": "Works",
-        "to": "works"
-      },
-      {
-        "label": "Resonance",
-        "to": "resonance"
-      },
-      {
-        "label": "Twitter",
-        "to": "https://twitter.com/ulfur_"
-      },
-      {
-        "label": "Instagram",
-        "to": "https://www.instagram.com/ulfur_"
-      }
-    ],
-    "footer": true,
-    "keys": true,
-    "harp": {
-      "tuning": "harmonic",
-      "root": 49,
-      "custom": "",
-      "attack": 0.45,
-      "decay": 7,
-      "coupling": 0.5,
-      "brightness": 0.5,
-      "beating": 0.5,
-      "reverb": 0.55,
-      "volume": 0.7,
-      "drone": "media/harp_drones.mp3",
-      "droneVolume": 0.55,
-      "resonance": 0.5
+ "site": {
+  "title": "Úlfur",
+  "description": "Úlfur Hansson — Icelandic composer, sound artist and maker of the Segulharpa, the electromagnetic harp.",
+  "text": "#ffffff",
+  "accent": "#dff3ff",
+  "ground": "#05060a",
+  "menu": [
+   {
+    "label": "Information",
+    "to": "information"
+   },
+   {
+    "label": "Segulharpa",
+    "to": "segulharpa"
+   },
+   {
+    "label": "Play",
+    "to": "play"
+   },
+   {
+    "label": "Arborescence",
+    "to": "arborescence"
+   },
+   {
+    "label": "Works",
+    "to": "works"
+   },
+   {
+    "label": "Resonance",
+    "to": "resonance"
+   },
+   {
+    "label": "Twitter",
+    "to": "https://twitter.com/ulfur_"
+   },
+   {
+    "label": "Instagram",
+    "to": "https://www.instagram.com/ulfur_"
+   }
+  ],
+  "footer": true,
+  "keys": true,
+  "harp": {
+   "tuning": "harmonic",
+   "root": 49,
+   "custom": "",
+   "attack": 0.45,
+   "decay": 7,
+   "coupling": 0.5,
+   "brightness": 0.5,
+   "beating": 0.5,
+   "reverb": 0.55,
+   "volume": 0.7,
+   "drone": "media/harp_drones.mp3",
+   "droneVolume": 0.55,
+   "resonance": 0.5,
+   "harmonics": 5,
+   "stiffness": 0.25,
+   "body": 0.5,
+   "dream": true
+  }
+ },
+ "pages": [
+  {
+   "slug": "index",
+   "title": "Úlfur",
+   "layout": "stage",
+   "string": 0,
+   "drone": true,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "image": "images/quarry-texture.jpg",
+    "params": {
+     "slices": 24,
+     "zoom": 217,
+     "baseRotation1": 0,
+     "rotationSpeed1": -3,
+     "baseRotation2": -148,
+     "rotationSpeed2": 3,
+     "rotationCenterX": 21,
+     "rotationCenterY": 66,
+     "mirrorSlices": true,
+     "hasMouseInteraction": true,
+     "listen": 0.6
     }
+   },
+   "blocks": [
+    {
+     "type": "float",
+     "src": "images/floating-segulharpa.gif",
+     "alt": "The Segulharpa, floating",
+     "size": 46,
+     "playable": true
+    }
+   ]
   },
-  "pages": [
-    {
-      "slug": "index",
-      "title": "Úlfur",
-      "layout": "stage",
-      "string": 0,
-      "drone": true,
-      "backdrop": {
-        "type": "kaleidoscope",
-        "image": "images/quarry-texture.jpg",
-        "params": {
-          "slices": 24,
-          "zoom": 217,
-          "baseRotation1": 0,
-          "rotationSpeed1": -3,
-          "baseRotation2": -148,
-          "rotationSpeed2": 3,
-          "rotationCenterX": 21,
-          "rotationCenterY": 66,
-          "mirrorSlices": true,
-          "hasMouseInteraction": true,
-          "listen": 0.6
-        }
-      },
-      "blocks": [
-        {
-          "type": "float",
-          "src": "images/floating-segulharpa.gif",
-          "alt": "The Segulharpa, floating",
-          "size": 46,
-          "playable": true
-        }
-      ]
-    },
-    {
-      "slug": "information",
-      "title": "Information",
-      "layout": "column",
-      "string": 6,
-      "backdrop": {
-        "type": "parallax",
-        "image": "images/quarry.jpg",
-        "params": {
-          "depth": 0.35,
-          "tilt": 0.03,
-          "dim": 0.62,
-          "blur": 0.4
-        }
-      },
-      "blocks": [
-        {
-          "type": "text",
-          "text": "**Information**"
-        },
-        {
-          "type": "space",
-          "size": 3
-        },
-        {
-          "type": "image",
-          "src": "images/painting-tm-davy.jpg",
-          "alt": "Úlfur playing the sho — painting by TM Davy",
-          "width": "half",
-          "caption": "PAINTING BY [TM DAVY](http://www.tmdavy.com/)"
-        },
-        {
-          "type": "space",
-          "size": 3
-        },
-        {
-          "type": "text",
-          "width": "half",
-          "text": "Úlfur Hansson is an Icelandic Brooklyn based solo musician, film composer and sound artist.\nRecent commissions have included works for the Tectonics festival curated by Ilan Volkov, The Icelandic Symphonic Orchestra, L’Orchestre De Radio France, and the Kronos Quartet. A piece written for an early prototype of the magnetic harp earned him the award of *Composer of the Year* at the International Rostrum of Composers."
-        },
-        {
-          "type": "bullets",
-          "count": 3
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "width": "half",
-          "text": "He has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
-        }
-      ]
-    },
-    {
-      "slug": "segulharpa",
-      "title": "Magnetic Harp / Segulharpa",
-      "menuTitle": "Segulharpa",
-      "layout": "column",
-      "string": 12,
-      "aliases": [
-        "Magnetic-Harp-Segulharpa"
-      ],
-      "backdrop": {
-        "type": "ripple",
-        "image": "images/quarry.jpg",
-        "params": {
-          "scaleX": 100,
-          "scaleY": 100,
-          "target_speed": 2,
-          "direction": 102,
-          "waves": 1,
-          "mouse_sensitivity": 30,
-          "tint": "#000000",
-          "tintAlpha": 0.42,
-          "listen": 0.7
-        }
-      },
-      "blocks": [
-        {
-          "type": "text",
-          "width": "half",
-          "text": "**Segulharpa** Magnetic Harp"
-        },
-        {
-          "type": "text",
-          "width": "half",
-          "text": "[︎◦ listen on soundcloud](https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds)"
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "text": "The Segulharpa is an electromagnetic acoustic instrument, created by Úlfur Hansson. Its unique sound comes from the merging of two worlds, the electronic and the acoustic."
-        },
-        {
-          "type": "harp",
-          "caption": "Touch it. Hold for longer, press harder (or hold Shift) to climb the harmonics. Or type: every letter is a string."
-        },
-        {
-          "type": "small",
-          "text": "Hidden within are 25 steel strings, each one interacting with powerful magnetic fields created by internal analog circuitry. Touch sensors are embedded into the grain of the wood, and as the player touches the surface, wonderfully complex interactions are created inside."
-        },
-        {
-          "type": "image",
-          "src": "images/segulharpa-sensors.jpg",
-          "alt": "The sensors of the Segulharpa",
-          "align": "center"
-        },
-        {
-          "type": "small",
-          "text": "The player can shift the vibrational patterns between harmonic intervals, so each string is able to produce high or low pitched sounds, depending on how hard the player presses a given key. The sensors are illuminated with brilliant white lights, glowing brighter as the player presses harder down on the surface.\n\nThe vibrations are carried through the circular harp, so that the strings have influence over each other, creating a kind of eco-system where no two chords will share the exact same sound.\n\nIt is also possible to channel external audio through the instrument, generating lush reverberant tones as the strings resonate with the input signal."
-        },
-        {
-          "type": "image",
-          "src": "images/segulharpa-inside.jpg",
-          "alt": "Inside the Segulharpa",
-          "align": "center",
-          "width": "half"
-        },
-        {
-          "type": "bullets",
-          "count": 1
-        },
-        {
-          "type": "image",
-          "src": "images/segulharpa-wiring.jpg",
-          "alt": "Wiring of the touch sensors",
-          "align": "center"
-        },
-        {
-          "type": "embed",
-          "url": "https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds"
-        },
-        {
-          "type": "bullets",
-          "count": 1
-        }
-      ]
-    },
-    {
-      "slug": "arborescence",
-      "title": "Arborescence",
-      "layout": "column",
-      "string": 17,
-      "aliases": [
-        "Arborescence"
-      ],
-      "backdrop": {
-        "type": "ripple",
-        "image": "images/arborescence.jpg",
-        "params": {
-          "scaleX": 81,
-          "scaleY": 100,
-          "target_speed": 4,
-          "direction": 245,
-          "waves": 1,
-          "mouse_sensitivity": 100,
-          "tint": "#000000",
-          "tintAlpha": 0.35,
-          "listen": 0.7
-        }
-      },
-      "blocks": [
-        {
-          "type": "text",
-          "width": "half",
-          "text": "**Arborescence**"
-        },
-        {
-          "type": "text",
-          "width": "half",
-          "text": "[︎◦ Listen on spotify](https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww)"
-        },
-        {
-          "type": "space",
-          "size": 3
-        },
-        {
-          "type": "image",
-          "src": "images/arborescence.jpg",
-          "alt": "Arborescence — cover",
-          "align": "center",
-          "scale": 38
-        },
-        {
-          "type": "mono",
-          "align": "center",
-          "text": "All tracks written composed and arranged by Úlfur.\n\nEngineered and produced by Randall Dunn."
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "list",
-          "style": "tracks",
-          "items": [
-            {
-              "title": "Arborescence"
-            },
-            {
-              "title": "Tómið Titrar"
-            },
-            {
-              "title": "Rhinoceros"
-            },
-            {
-              "title": "Fovea"
-            },
-            {
-              "title": "Serpentine"
-            },
-            {
-              "title": "Weightlessness",
-              "note": "for the orchestral organ of Hallgrímskirkja, every pipe microtuned"
-            },
-            {
-              "title": "Vakandi"
-            }
-          ]
-        },
-        {
-          "type": "embed",
-          "url": "https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww"
-        }
-      ]
-    },
-    {
-      "slug": "works",
-      "title": "Works",
-      "layout": "column",
-      "string": 20,
-      "backdrop": {
-        "type": "field",
-        "image": "images/quarry.jpg",
-        "params": {
-          "lines": 26,
-          "radius": 0.42,
-          "thickness": 0.9,
-          "idle": 0.18,
-          "drift": 0.3,
-          "color": "#7f93a3",
-          "bg": "#05060a",
-          "image": 0.12
-        }
-      },
-      "blocks": [
-        {
-          "type": "text",
-          "text": "**Works**"
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "text": "RECORDS"
-        },
-        {
-          "type": "list",
-          "style": "works",
-          "items": [
-            {
-              "year": "2025",
-              "title": "AUGA",
-              "note": "ROR — with Gyða Valtýsdóttir · Sono Luminus"
-            },
-            {
-              "year": "2017",
-              "title": "Arborescence",
-              "note": "figureight · produced by Randall Dunn",
-              "link": "#arborescence"
-            },
-            {
-              "year": "2013",
-              "title": "White Mountain",
-              "note": "Western Vinyl"
-            },
-            {
-              "year": "2008",
-              "title": "Sweaty Psalms",
-              "note": "as Klive"
-            }
-          ]
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "text": "COMPOSITIONS"
-        },
-        {
-          "type": "list",
-          "style": "works",
-          "items": [
-            {
-              "year": "2017",
-              "title": "Arborescence",
-              "note": "microtonal string orchestra · commissioned by Daníel Bjarnason · Iceland Symphony Orchestra, Dark Music Days"
-            },
-            {
-              "year": "2016",
-              "title": "Weightlessness",
-              "note": "the Klais organ of Hallgrímskirkja, prepared so every pipe can be microtuned · Dark Music Days"
-            },
-            {
-              "year": "2016",
-              "title": "Innstirni",
-              "note": "solo piano · for Edda Erlendsdóttir · Dark Music Days"
-            },
-            {
-              "year": "2015",
-              "title": "Interwoven",
-              "note": "38 independent string voices, woodwinds and percussion · commissioned by Ilan Volkov · Iceland Symphony Orchestra, Tectonics"
-            },
-            {
-              "year": "2014",
-              "title": "Þýð",
-              "note": "string trio · for Nordic Affect · The Museum of Water"
-            }
-          ]
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "text": "INSTRUMENTS"
-        },
-        {
-          "type": "list",
-          "style": "works",
-          "items": [
-            {
-              "year": "2018",
-              "title": "Segulharpa",
-              "note": "25-string electromagnetic harp · supported by RANNÍS",
-              "link": "#segulharpa"
-            }
-          ]
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "text": "SCREEN",
-          "hidden": true
-        },
-        {
-          "type": "list",
-          "style": "works",
-          "hidden": true,
-          "note": "Úlfur: check these before showing — found on IMDb, role not confirmed",
-          "items": [
-            {
-              "year": "2024",
-              "title": "Joker: Folie à Deux",
-              "note": "role to confirm"
-            },
-            {
-              "year": "2023",
-              "title": "Knock at the Cabin",
-              "note": "role to confirm"
-            },
-            {
-              "year": "2021",
-              "title": "Y: The Last Man",
-              "note": "Segulharpa (to confirm)"
-            },
-            {
-              "year": "2021",
-              "title": "Candyman",
-              "note": "role to confirm"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "slug": "resonance",
-      "title": "Resonance",
-      "layout": "column",
-      "string": 24,
-      "backdrop": {
-        "type": "field",
-        "image": "",
-        "params": {
-          "lines": 40,
-          "radius": 0.36,
-          "thickness": 0.9,
-          "idle": 0.1,
-          "drift": 0.15,
-          "color": "#ffffff",
-          "bg": "#04050a",
-          "image": 0
-        }
-      },
-      "blocks": [
-        {
-          "type": "text",
-          "text": "**Resonance**"
-        },
-        {
-          "type": "space",
-          "size": 2
-        },
-        {
-          "type": "small",
-          "width": "half",
-          "text": "The Segulharpa can take outside sound into its strings. This page does the same: choose a sound and the 25 strings will answer whatever is near their pitch. Each magnet you see is a string."
-        },
-        {
-          "type": "resonator"
-        },
-        {
-          "type": "small",
-          "width": "half",
-          "text": "The microphone stays in your browser. Nothing is recorded or sent anywhere. Headphones keep the strings from feeding back into themselves — or don’t use them, and let the room join in."
-        }
-      ]
+  {
+   "slug": "information",
+   "title": "Information",
+   "layout": "column",
+   "string": 6,
+   "backdrop": {
+    "type": "parallax",
+    "image": "images/painting-tm-davy.jpg",
+    "params": {
+     "knockout_shape": "triangle",
+     "knockout": 85,
+     "knockout_rotation": 171,
+     "knockout_blur": 0,
+     "layers": 3,
+     "depth": 35,
+     "base_rotation": 50,
+     "skew": -50,
+     "speed": 30,
+     "xy_direction": 285,
+     "mouse_interaction": true,
+     "mouse_speed": 68,
+     "dim": 0
     }
-  ]
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Information**"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "image",
+     "src": "images/painting-tm-davy.jpg",
+     "alt": "Úlfur playing the sho — painting by TM Davy",
+     "width": "half",
+     "caption": "PAINTING BY [TM DAVY](http://www.tmdavy.com/)"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "text",
+     "width": "half",
+     "text": "Úlfur Hansson is an Icelandic Brooklyn based solo musician, film composer and sound artist.\nRecent commissions have included works for the Tectonics festival curated by Ilan Volkov, The Icelandic Symphonic Orchestra, L’Orchestre De Radio France, and the Kronos Quartet. A piece written for an early prototype of the magnetic harp earned him the award of *Composer of the Year* at the International Rostrum of Composers."
+    },
+    {
+     "type": "bullets",
+     "count": 3
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "width": "half",
+     "text": "He has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
+    }
+   ]
+  },
+  {
+   "slug": "segulharpa",
+   "title": "Magnetic Harp / Segulharpa",
+   "menuTitle": "Segulharpa",
+   "layout": "column",
+   "string": 12,
+   "aliases": [
+    "Magnetic-Harp-Segulharpa"
+   ],
+   "backdrop": {
+    "type": "ripple",
+    "image": "images/antispektive.jpg",
+    "params": {
+     "scaleX": 100,
+     "scaleY": 100,
+     "target_speed": 2,
+     "direction": 102,
+     "mouse_interaction": true,
+     "mouse_sensitivity": 4,
+     "tintAlpha": 0
+    }
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "width": "half",
+     "text": "**Segulharpa** Magnetic Harp"
+    },
+    {
+     "type": "text",
+     "width": "half",
+     "text": "[︎◦ listen on soundcloud](https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds)"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "text": "The Segulharpa is an electromagnetic acoustic instrument, created by Úlfur Hansson. Its unique sound comes from the merging of two worlds, the electronic and the acoustic."
+    },
+    {
+     "type": "harp",
+     "caption": "Touch it. Hold for longer, press harder (or hold Shift) to climb the harmonics. Or type: every letter is a string."
+    },
+    {
+     "type": "small",
+     "text": "Hidden within are 25 steel strings, each one interacting with powerful magnetic fields created by internal analog circuitry. Touch sensors are embedded into the grain of the wood, and as the player touches the surface, wonderfully complex interactions are created inside."
+    },
+    {
+     "type": "image",
+     "src": "images/segulharpa-sensors.jpg",
+     "alt": "The sensors of the Segulharpa",
+     "align": "center"
+    },
+    {
+     "type": "small",
+     "text": "The player can shift the vibrational patterns between harmonic intervals, so each string is able to produce high or low pitched sounds, depending on how hard the player presses a given key. The sensors are illuminated with brilliant white lights, glowing brighter as the player presses harder down on the surface.\n\nThe vibrations are carried through the circular harp, so that the strings have influence over each other, creating a kind of eco-system where no two chords will share the exact same sound.\n\nIt is also possible to channel external audio through the instrument, generating lush reverberant tones as the strings resonate with the input signal."
+    },
+    {
+     "type": "image",
+     "src": "images/segulharpa-inside.jpg",
+     "alt": "Inside the Segulharpa",
+     "align": "center",
+     "width": "half"
+    },
+    {
+     "type": "bullets",
+     "count": 1
+    },
+    {
+     "type": "image",
+     "src": "images/segulharpa-wiring.jpg",
+     "alt": "Wiring of the touch sensors",
+     "align": "center"
+    },
+    {
+     "type": "embed",
+     "url": "https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds"
+    },
+    {
+     "type": "bullets",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "slug": "play",
+   "title": "Play",
+   "string": 3,
+   "layout": "column",
+   "drone": false,
+   "backdrop": {
+    "type": "field",
+    "image": "",
+    "params": {
+     "lines": 34,
+     "radius": 0.5,
+     "thickness": 0.8,
+     "idle": 0.08,
+     "drift": 0.2,
+     "color": "#c9a27a",
+     "bg": "#050406",
+     "image": 0
+    }
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Play** the Segulharpa"
+    },
+    {
+     "type": "small",
+     "text": "Touch a sensor to wake its magnet. Slide up, hold, or press harder and the string climbs its harmonics. Slide sideways to glide. Many fingers at once. The sound hole is a brake. Nothing is plucked."
+    },
+    {
+     "type": "instrument",
+     "xray": 0.12,
+     "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase and leave it in a link for someone."
+    }
+   ]
+  },
+  {
+   "slug": "arborescence",
+   "title": "Arborescence",
+   "layout": "column",
+   "string": 17,
+   "aliases": [
+    "Arborescence"
+   ],
+   "backdrop": {
+    "type": "ripple",
+    "image": "images/arborescence.jpg",
+    "params": {
+     "scaleX": 81,
+     "scaleY": 100,
+     "target_speed": 4,
+     "direction": 245,
+     "mouse_interaction": true,
+     "mouse_sensitivity": 100,
+     "tintAlpha": 0
+    }
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "width": "half",
+     "text": "**Arborescence**"
+    },
+    {
+     "type": "text",
+     "width": "half",
+     "text": "[︎◦ Listen on spotify](https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww)"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "image",
+     "src": "images/arborescence.jpg",
+     "alt": "Arborescence — cover",
+     "align": "center",
+     "scale": 38
+    },
+    {
+     "type": "mono",
+     "align": "center",
+     "text": "All tracks written composed and arranged by Úlfur.\n\nEngineered and produced by Randall Dunn."
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "list",
+     "style": "tracks",
+     "items": [
+      {
+       "title": "Arborescence"
+      },
+      {
+       "title": "Tómið Titrar"
+      },
+      {
+       "title": "Rhinoceros"
+      },
+      {
+       "title": "Fovea"
+      },
+      {
+       "title": "Serpentine"
+      },
+      {
+       "title": "Weightlessness",
+       "note": "for the orchestral organ of Hallgrímskirkja, every pipe microtuned"
+      },
+      {
+       "title": "Vakandi"
+      }
+     ]
+    },
+    {
+     "type": "embed",
+     "url": "https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww"
+    }
+   ]
+  },
+  {
+   "slug": "works",
+   "title": "Works",
+   "layout": "column",
+   "string": 20,
+   "backdrop": {
+    "type": "field",
+    "image": "images/quarry.jpg",
+    "params": {
+     "lines": 26,
+     "radius": 0.42,
+     "thickness": 0.9,
+     "idle": 0.18,
+     "drift": 0.3,
+     "color": "#7f93a3",
+     "bg": "#05060a",
+     "image": 0.12
+    }
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Works**"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "text": "RECORDS"
+    },
+    {
+     "type": "list",
+     "style": "works",
+     "items": [
+      {
+       "year": "2025",
+       "title": "AUGA",
+       "note": "ROR — with Gyða Valtýsdóttir · Sono Luminus"
+      },
+      {
+       "year": "2017",
+       "title": "Arborescence",
+       "note": "figureight · produced by Randall Dunn",
+       "link": "#arborescence"
+      },
+      {
+       "year": "2013",
+       "title": "White Mountain",
+       "note": "Western Vinyl"
+      },
+      {
+       "year": "2008",
+       "title": "Sweaty Psalms",
+       "note": "as Klive"
+      }
+     ]
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "text": "COMPOSITIONS"
+    },
+    {
+     "type": "list",
+     "style": "works",
+     "items": [
+      {
+       "year": "2017",
+       "title": "Arborescence",
+       "note": "microtonal string orchestra · commissioned by Daníel Bjarnason · Iceland Symphony Orchestra, Dark Music Days"
+      },
+      {
+       "year": "2016",
+       "title": "Weightlessness",
+       "note": "the Klais organ of Hallgrímskirkja, prepared so every pipe can be microtuned · Dark Music Days"
+      },
+      {
+       "year": "2016",
+       "title": "Innstirni",
+       "note": "solo piano · for Edda Erlendsdóttir · Dark Music Days"
+      },
+      {
+       "year": "2015",
+       "title": "Interwoven",
+       "note": "38 independent string voices, woodwinds and percussion · commissioned by Ilan Volkov · Iceland Symphony Orchestra, Tectonics"
+      },
+      {
+       "year": "2014",
+       "title": "Þýð",
+       "note": "string trio · for Nordic Affect · The Museum of Water"
+      }
+     ]
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "text": "INSTRUMENTS"
+    },
+    {
+     "type": "list",
+     "style": "works",
+     "items": [
+      {
+       "year": "2018",
+       "title": "Segulharpa",
+       "note": "25-string electromagnetic harp · supported by RANNÍS",
+       "link": "#segulharpa"
+      }
+     ]
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "text": "SCREEN",
+     "hidden": true
+    },
+    {
+     "type": "list",
+     "style": "works",
+     "hidden": true,
+     "note": "Úlfur: check these before showing — found on IMDb, role not confirmed",
+     "items": [
+      {
+       "year": "2024",
+       "title": "Joker: Folie à Deux",
+       "note": "role to confirm"
+      },
+      {
+       "year": "2023",
+       "title": "Knock at the Cabin",
+       "note": "role to confirm"
+      },
+      {
+       "year": "2021",
+       "title": "Y: The Last Man",
+       "note": "Segulharpa (to confirm)"
+      },
+      {
+       "year": "2021",
+       "title": "Candyman",
+       "note": "role to confirm"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "resonance",
+   "title": "Resonance",
+   "layout": "column",
+   "string": 24,
+   "backdrop": {
+    "type": "cymatics",
+    "image": "images/quarry.jpg",
+    "params": {
+     "plate": 1.05,
+     "plateY": -0.35,
+     "bright": 0.5
+    }
+   },
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Resonance**"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "small",
+     "width": "half",
+     "text": "The Segulharpa can take outside sound into its strings. This page does the same: choose a sound and the 25 strings will answer whatever is near their pitch. Each magnet you see is a string."
+    },
+    {
+     "type": "resonator"
+    },
+    {
+     "type": "small",
+     "width": "half",
+     "text": "The microphone stays in your browser. Nothing is recorded or sent anywhere. Headphones keep the strings from feeding back into themselves — or don’t use them, and let the room join in."
+    }
+   ]
+  }
+ ]
 }

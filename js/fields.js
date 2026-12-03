@@ -1,16 +1,30 @@
 /* ════════════════════════════════════════════════════════════════════
    FIELDS — the backdrops. One WebGL2 canvas behind every page.
-   Each backdrop is a fragment shader that can read the harp:
+   Every field listens to the harp:
      u_str[25]  energy of each string (0…1)   u_level  overall level
-   Types: kaleidoscope · ripple · parallax · field · shader (your own GLSL,
-   Shadertoy style) · none.  Parameters live in data/site.json → page.backdrop.
+   Kinds
+     kaleidoscope  the Cargo kaleidoscope, faithfully (24 slices of the quarry)
+     ripple        LIQUID — the Cargo ripple (a picture melted through a
+                   drifting flow map, the mouse steers the current) plus a
+                   real wave simulation for touches and Faraday waves: the
+                   standing patterns a liquid makes when sound drives it,
+                   one for every string that rings
+     parallax      the Cargo parallax: the picture tiled in layers, each
+                   with a shape knocked out of it, drifting at its own depth
+     cymatics      NEW · sand on a round plate. Every string is a mode of
+                   the plate; the grains settle on the nodal lines of the
+                   chord you are holding (Chladni figures, live)
+     field         NEW · 25 electromagnets drawn as field lines
+     shader        your own GLSL (Shadertoy style)
+   Parameters live in data/site.json → page.backdrop and drive the
+   studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
 import { HARP, STRINGS } from './harp.js';
 
 const HEAD = `#version 300 es
 precision highp float;
-uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_down;
+uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_down; uniform float u_dpr;
 uniform sampler2D u_tex; uniform vec2 u_texRes; uniform float u_hasTex;
 uniform float u_str[25]; uniform float u_level; uniform float u_scroll; uniform float u_fade;
 out vec4 outColor;
@@ -21,7 +35,10 @@ vec2 cover(vec2 uv){ // uv 0..1 of screen -> texture uv, like CSS background-siz
   return (uv-.5)*s+.5;
 }
 float str(int i){ return u_str[i]; }
+mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 `;
+
+const SHAPES = [['triangle', 'Triangle'], ['square', 'Square'], ['circle', 'Circle'], ['rectangle', 'Rectangle'], ['none', 'No knockout']];
 
 /* Parameter specs drive both the shaders and the studio's sliders. */
 export const BACKDROPS = {
@@ -41,28 +58,28 @@ export const BACKDROPS = {
       mirrorSlices:  { type: 'bool', def: true, label: 'Mirror slices' },
       hasMouseInteraction: { type: 'bool', def: true, label: 'Follows the mouse' },
       listen:        { min: 0, max: 1, step: 0.01, def: 0.6, label: 'Listens to the harp' },
+      turn:          { min: 0, max: 1, step: 0.01, def: 0.35, label: 'Sound turns the mirrors' },
     },
     frag: `
 uniform float slices, zoom, baseRotation1, rotationSpeed1, baseRotation2, rotationSpeed2,
-  rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, listen;
-mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+  rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, listen, turn;
+uniform float u_spin;
 void main(){
   vec2 p = (gl_FragCoord.xy - .5*u_res)/min(u_res.x,u_res.y);
   vec2 m = (u_mouse-.5) * hasMouseInteraction;
   float t = u_time;
   float r = length(p);
-  float a = atan(p.y,p.x) + radians(baseRotation1 + rotationSpeed1*t) + m.x*.6;
+  float a = atan(p.y,p.x) + radians(baseRotation1 + rotationSpeed1*t) + m.x*.6 + u_spin*turn;
   float seg = 2.*PI/max(2.,floor(slices));
   float k = floor(a/seg);
   a = mod(a, seg);
   if (mirrorSlices > .5) a = abs(a - seg*.5);
   float z = zoom/100. * (1. - u_level*.10*listen);
   vec2 q = r*vec2(cos(a),sin(a)) / z;
-  q = rot(radians(baseRotation2 + rotationSpeed2*t) + m.y*.4) * q;
+  q = rot(radians(baseRotation2 + rotationSpeed2*t) - u_spin*turn*.7 + m.y*.4) * q;
   vec2 c = vec2(rotationCenterX, rotationCenterY)/100. + m*.08;
   vec2 uv = c + q; // texture treated as square, as on the original site
   vec3 col = texture(u_tex, uv).rgb;
-  // each wedge belongs to a string; a ringing string lights its wedges
   int si = int(mod(mod(k, 25.) + 25., 25.));
   float e = str(si);
   col *= 1. + listen*(e*.55 + u_level*.25*smoothstep(.5,0.,r));
@@ -71,72 +88,200 @@ void main(){
 }` },
 
   ripple: {
-    label: 'Ripple (water)',
+    label: 'Liquid (ripple + waves + Faraday)',
+    kind: 'liquid',
     params: {
-      scaleX:   { min: 10, max: 300, step: 1, def: 100, label: 'Scale X %' },
-      scaleY:   { min: 10, max: 300, step: 1, def: 100, label: 'Scale Y %' },
-      target_speed: { min: 0, max: 20, step: 0.1, def: 2, label: 'Speed' },
-      direction:{ min: 0, max: 360, step: 1, def: 102, label: 'Direction°' },
-      waves:    { min: 0, max: 3, step: 0.01, def: 1, label: 'Wave height' },
-      mouse_sensitivity: { min: 0, max: 100, step: 1, def: 30, label: 'Mouse ripples' },
+      scaleX:   { min: 0, max: 300, step: 1, def: 100, label: 'Melt X' },
+      scaleY:   { min: 0, max: 300, step: 1, def: 100, label: 'Melt Y' },
+      target_speed: { min: 0, max: 20, step: 0.1, def: 2, label: 'Current speed' },
+      direction:{ min: 0, max: 360, step: 1, def: 102, label: 'Current direction°' },
+      grain:    { min: 30, max: 400, step: 1, def: 100, label: 'Flow size %' },
+      mouse_interaction: { type: 'bool', def: true, label: 'Mouse steers the current' },
+      mouse_sensitivity: { min: 0, max: 100, step: 1, def: 30, label: 'Mouse strength' },
+      waves:    { min: 0, max: 3, step: 0.01, def: 1, label: 'Touch waves' },
+      faraday:  { min: 0, max: 3, step: 0.01, def: 1, label: 'Faraday waves (strings)' },
+      shine:    { min: 0, max: 1.5, step: 0.01, def: 0.5, label: 'Shine on the surface' },
       tint:     { type: 'color', def: '#000000', label: 'Tint' },
       tintAlpha:{ min: 0, max: 1, step: 0.01, def: 0, label: 'Tint amount' },
       listen:   { min: 0, max: 1, step: 0.01, def: 0.7, label: 'Listens to the harp' },
     },
     frag: `
-uniform float scaleX, scaleY, target_speed, direction, waves, mouse_sensitivity, tintAlpha, listen;
+uniform float scaleX, scaleY, grain, waves, faraday, shine, tintAlpha, listen;
 uniform vec3 tint;
-uniform vec4 u_drops[16];
+uniform sampler2D u_flow; uniform sampler2D u_wave; uniform float u_hasWave;
+uniform vec2 u_flowOff; uniform vec4 u_far[8]; uniform float u_farPhase[8];
 void main(){
-  vec2 uv = gl_FragCoord.xy/u_res;
-  vec2 asp = vec2(u_res.x/u_res.y, 1.);
-  vec2 d = vec2(cos(radians(direction)), sin(radians(direction)));
-  vec2 sc = vec2(scaleX, scaleY)/100.;
-  float t = u_time*target_speed*.35;
-  vec2 w = uv*asp/sc*7.;
-  vec2 off = vec2(0.);
-  off += d * sin(dot(w,d)*1.3 - t*3.)*.006;
-  off += vec2(-d.y,d.x) * sin(dot(w,vec2(-d.y,d.x))*.9 + t*2.1 + sin(w.x*.3))*.004;
-  off += sin(w.yx*2.3 + t*1.7)*.0018;
-  off *= waves * (1. + u_level*listen*2.5);
-  // drops: mouse + strings
-  float lit = 0.;
-  for (int i=0;i<16;i++){
-    vec4 dr = u_drops[i]; if (dr.w <= 0.) continue;
-    float age = u_time - dr.z; if (age < 0. || age > 6.) continue;
-    vec2 v = (uv - dr.xy)*asp; float r = length(v);
-    float front = age*.32;
-    float ring = sin((r-front)*60.) * exp(-abs(r-front)*18.) * exp(-age*.9) * dr.w;
-    off += normalize(v+1e-5) * ring * .018;
-    lit += ring;
+  vec2 css = u_res/u_dpr;
+  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y)/u_dpr;      // CSS px, y down (as Cargo)
+  // 1 · Cargo's melt: the picture displaced through a drifting flow map
+  vec2 m = texture(u_flow, (px - u_flowOff)/(512.*grain/100.)).rg - .5;
+  vec2 off = m * vec2(scaleX, scaleY) * 2. * (1. + u_level*listen*.5);
+  vec3 light = vec3(0.);
+  // 2 · Faraday waves: one standing pattern per ringing string
+  vec2 c = px - css*.5;
+  float crest = 0.;
+  for (int i=0;i<8;i++){
+    vec4 f = u_far[i]; if (f.w <= 0.) continue;
+    float k = f.x, n = f.y;
+    vec2 g = vec2(0.); float P = 0.;
+    for (int j=0;j<8;j++){
+      if (float(j) >= n) break;
+      float a = f.z + float(j)*PI/n;
+      vec2 d = vec2(cos(a), sin(a));
+      float ph = k*dot(c,d);
+      P += cos(ph); g -= d*sin(ph);
+    }
+    float amp = f.w * u_farPhase[i];
+    off += g/n * amp * 20. * faraday;
+    crest += P/n * amp;
   }
-  vec3 col = texture(u_tex, cover(uv+off)).rgb;
-  col *= 1. + lit*.15;
+  // 3 · the touch waves (a real wave equation, simulated)
+  vec3 nrm = vec3(0.,0.,1.);
+  if (u_hasWave > .5){
+    vec2 uv = gl_FragCoord.xy/u_res;
+    vec2 t = 1./vec2(textureSize(u_wave,0));
+    float hx = texture(u_wave, uv+vec2(t.x,0.)).r - texture(u_wave, uv-vec2(t.x,0.)).r;
+    float hy = texture(u_wave, uv+vec2(0.,t.y)).r - texture(u_wave, uv-vec2(0.,t.y)).r;
+    off += vec2(hx, -hy) * 60. * waves;
+    nrm = normalize(vec3(-hx*7.*waves, -hy*7.*waves, 1.));
+  }
+  vec2 uvd = (px + off)/css;
+  vec3 col = texture(u_tex, cover(vec2(uvd.x, 1.-uvd.y))).rgb;
+  float sp = pow(max(dot(nrm, normalize(vec3(-.45,.55,1.))), 0.), 70.);
+  col += shine * sp * .9 * vec3(.9,.96,1.);
+  // Faraday crests catch the light: the chord drawn as a lattice on the surface
+  float cr = max(crest, 0.);
+  col += faraday * (cr*cr*1.1 + cr*.12) * vec3(.85,.93,1.) * (.6 + .4*dot(col, vec3(.33)));
   col = mix(col, tint, tintAlpha);
   outColor = vec4(col, u_fade);
 }` },
 
   parallax: {
-    label: 'Parallax image',
+    label: 'Parallax (layers with knockouts)',
+    kind: 'parallax',
     params: {
-      depth:  { min: 0, max: 1, step: 0.01, def: 0.35, label: 'Scroll depth' },
-      tilt:   { min: 0, max: 0.2, step: 0.001, def: 0.03, label: 'Mouse tilt' },
-      dim:    { min: 0, max: 1, step: 0.01, def: 0.35, label: 'Darken' },
-      blur:   { min: 0, max: 1, step: 0.01, def: 0, label: 'Breath (zoom with sound)' },
+      knockout_shape:   { type: 'select', options: SHAPES, def: 'triangle', label: 'Knockout shape' },
+      knockout:         { min: 0, max: 100, step: 1, def: 85, label: 'Knockout size' },
+      knockout_rotation:{ min: 0, max: 360, step: 1, def: 171, label: 'Knockout rotation°' },
+      knockout_blur:    { min: 0, max: 100, step: 1, def: 0, label: 'Knockout blur' },
+      layers:           { min: 2, max: 8, step: 1, def: 3, label: 'Layers' },
+      depth:            { min: 0, max: 100, step: 1, def: 35, label: 'Depth' },
+      base_rotation:    { min: -180, max: 180, step: 1, def: 50, label: 'Rotation°' },
+      skew:             { min: -180, max: 180, step: 1, def: -50, label: 'Twist between layers°' },
+      speed:            { min: 0, max: 100, step: 1, def: 30, label: 'Speed' },
+      xy_direction:     { min: 0, max: 360, step: 1, def: 285, label: 'Direction°' },
+      tile:             { min: 10, max: 300, step: 1, def: 100, label: 'Tile size %' },
+      mouse_interaction:{ type: 'bool', def: true, label: 'Mouse moves it' },
+      mouse_speed:      { min: 0, max: 100, step: 1, def: 68, label: 'Mouse speed' },
+      dim:              { min: 0, max: 1, step: 0.01, def: 0, label: 'Darken' },
+      listen:           { min: 0, max: 1, step: 0.01, def: 0.6, label: 'Listens to the harp' },
     },
     frag: `
-uniform float depth, tilt, dim, blur;
+uniform float knockout_shape, knockout, knockout_rotation, knockout_blur, layers, depth, base_rotation, skew, tile, dim, listen;
+uniform vec2 u_move;
+// is texture-pixel q (y down) inside the knocked-out shape?
+float hole(vec2 q, vec2 T, float ko){
+  if (knockout_shape > 3.5 || ko <= 0.) return 0.;
+  vec2 c = T*.5;
+  q = rot(radians(knockout_rotation)) * (q - c) + c;       // shape is rotated about the tile centre
+  float i = 100. - ko, v = i/200.*T.x, y = i/200.*T.y, b = 0., w = 0.;
+  float soft = 1. + knockout_blur*.004*min(T.x,T.y);
+  if (knockout_shape < .5 || knockout_shape > .5 && knockout_shape < 1.5){       // triangle / square: square box
+    if (T.x > T.y){ v = y; b = (T.x-T.y)*.5; } else { y = v; w = (T.y-T.x)*.5; }
+  }
+  if (knockout_shape < .5){
+    float z = .067*(.5*T.y - (w+y));
+    vec2 A = vec2(T.x*.5, y+w+z), B = vec2(T.x-(v+b), T.y-(y+w+z)), C = vec2(v+b, T.y-(y+w+z));
+    // signed distance to triangle (inside < 0)
+    vec2 e0=B-A, e1=C-B, e2=A-C, v0=q-A, v1=q-B, v2=q-C;
+    vec2 pq0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.), pq1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.), pq2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);
+    float s = sign(e0.x*e2.y-e0.y*e2.x);
+    vec2 d = min(min(vec2(dot(pq0,pq0), s*(v0.x*e0.y-v0.y*e0.x)), vec2(dot(pq1,pq1), s*(v1.x*e1.y-v1.y*e1.x))), vec2(dot(pq2,pq2), s*(v2.x*e2.y-v2.y*e2.x)));
+    float sd = -sqrt(d.x)*sign(d.y);
+    return smoothstep(soft, -soft, sd);
+  }
+  if (knockout_shape < 2.5 && knockout_shape > 1.5){       // circle
+    float r = (T.x > T.y) ? T.y*.5 - y : T.x*.5 - v;
+    return smoothstep(soft, -soft, length(q-c) - r);
+  }
+  vec2 hb = (knockout_shape < 1.5) ? vec2(T.x*.5-(v+b), T.y*.5-(y+w)) : vec2(T.x*.5-v, T.y*.5-y);
+  vec2 dd = abs(q-c) - hb;
+  return smoothstep(soft, -soft, max(dd.x, dd.y));
+}
 void main(){
-  vec2 uv = gl_FragCoord.xy/u_res;
-  uv.y += u_scroll*depth/u_res.y;
-  uv += (u_mouse-.5)*tilt;
-  uv = (uv-.5)/(1.+u_level*blur*.08)+.5;
-  vec3 col = u_hasTex>.5 ? texture(u_tex, cover(uv)).rgb : vec3(.03);
+  vec2 css = u_res/u_dpr;
+  vec2 P = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y)/u_dpr;      // CSS px, y down
+  float L = max(1., floor(layers) - 1.);
+  float dep = depth/80. * (1. + u_level*listen*.35);
+  float box = 1.475*max(css.x, css.y);
+  vec2 T = u_texRes * tile/100. * (max(css.x,css.y)/1400.);           // one tile of the picture
+  float ko = knockout + u_level*listen*9.;
+  vec3 col = vec3(0.); float got = 0.;
+  for (int ai = 7; ai >= -1; ai--){
+    float a = float(ai);
+    if (a > L-1.) continue;
+    bool bg = ai < 0;
+    float la = bg ? 0. : a;
+    float e = (L-(la+1.))/L;
+    float o = 1./pow(e*dep + 1., 2.);
+    float r = radians(bg ? base_rotation + skew : skew*e + base_rotation);
+    vec2 local = rot(r) * (P - css*.5) + box*.5;
+    vec2 tp = .5*box*(1.-o) + .5*(box - T)*o + u_move*o;
+    vec2 q = mod((local - tp)/o, T);
+    float h = bg ? 0. : hole(q, T, ko);
+    vec2 uv = q/T; uv.y = 1.-uv.y;
+    vec3 c = texture(u_tex, uv).rgb;
+    // a ringing string brightens the edge of the windows
+    float rim = bg ? 0. : smoothstep(.0,.5,h)*smoothstep(1.,.5,h);
+    c += rim * u_level * listen * .6;
+    col += (1.-got) * (1.-h) * c;
+    got += (1.-got) * (1.-h);
+    if (got > .999) break;
+  }
   outColor = vec4(col*(1.-dim), u_fade);
 }` },
 
+  cymatics: {
+    label: 'Cymatics (sand on a plate) — new',
+    kind: 'sand',
+    params: {
+      grains:   { min: 8, max: 128, step: 1, def: 64, label: 'Grains (thousands)' },
+      size:     { min: 0.5, max: 4, step: 0.1, def: 1.4, label: 'Grain size' },
+      plate:    { min: 0.3, max: 1.6, step: 0.01, def: 0.92, label: 'Plate size' },
+      plateX:   { min: -1, max: 1, step: 0.01, def: 0, label: 'Plate left / right' },
+      plateY:   { min: -1, max: 1, step: 0.01, def: 0, label: 'Plate down / up' },
+      bright:   { min: 0.05, max: 1.5, step: 0.01, def: 0.7, label: 'Sand brightness' },
+      settle:   { min: 0, max: 3, step: 0.01, def: 1, label: 'How fast it settles' },
+      bounce:   { min: 0, max: 3, step: 0.01, def: 1, label: 'How much it jumps' },
+      rest:     { min: 0, max: 0.6, step: 0.01, def: 0.12, label: 'Figure at rest' },
+      restMode: { min: 0, max: 24, step: 1, def: 6, label: 'Which figure at rest' },
+      sand:     { type: 'color', def: '#f2e6cf', label: 'Sand' },
+      bg:       { type: 'color', def: '#07070b', label: 'Plate' },
+      image:    { min: 0, max: 1, step: 0.01, def: 0.18, label: 'Picture under the plate' },
+      hands:    { type: 'bool', def: true, label: 'Hands push the sand' },
+    },
+    frag: `
+uniform vec3 sand, bg; uniform float image, plate, plateX, plateY;
+void main(){
+  vec2 p = (gl_FragCoord.xy - .5*u_res - vec2(plateX,plateY)*.5*u_res)/(min(u_res.x,u_res.y)*.5*plate);
+  float r = length(p);
+  vec3 col = bg;
+  if (u_hasTex > .5) col = mix(col, texture(u_tex, cover(gl_FragCoord.xy/u_res)).rgb, image*smoothstep(1.02,.6,r));
+  col *= .55 + .45*smoothstep(1.3, .2, r);
+  col += sand * .06 * smoothstep(.012, 0., abs(r-1.)) ;
+  // the 25 sensors at the rim, lit by their strings
+  float a = atan(p.x, -p.y); a = mod(a + 2.*PI, 2.*PI);
+  float k = floor(a/(2.*PI)*25. + .5);
+  float ak = k/25.*2.*PI;
+  vec2 sp = 1.06*vec2(sin(ak), -cos(ak));
+  int ki = int(mod(k, 25.));
+  float d = length(p - sp);
+  col += sand * (smoothstep(.016,.0,d)*.35 + smoothstep(.09,.0,d)*u_str[ki]*.7);
+  outColor = vec4(col, u_fade);
+}` },
+
   field: {
-    label: 'Magnetic field (new)',
+    label: 'Magnetic field',
     params: {
       lines:   { min: 4, max: 80, step: 1, def: 26, label: 'Field lines' },
       radius:  { min: 0.05, max: 1.2, step: 0.01, def: 0.42, label: 'Ring size' },
@@ -204,6 +349,101 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord){
   fragColor = vec4(img*.35 + ring*(.25+e), 1.);
 }`;
 
+/* ── extra programs ───────────────────────────────────────────────── */
+const QUAD_VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+
+/* a tileable flow map (our own, made on the GPU): smooth swells with fine crinkle */
+const FLOW_FS = `#version 300 es
+precision highp float; out vec4 o;
+vec2 h2(vec2 p, float P){ p = mod(p, P); p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453)*2.-1.; }
+float gn(vec2 x, float P){
+  vec2 i = floor(x), f = fract(x), u = f*f*(3.-2.*f);
+  return mix(mix(dot(h2(i,P),f), dot(h2(i+vec2(1,0),P),f-vec2(1,0)),u.x),
+             mix(dot(h2(i+vec2(0,1),P),f-vec2(0,1)), dot(h2(i+vec2(1,1),P),f-vec2(1,1)),u.x),u.y);
+}
+float fbm(vec2 x, float P, float seed){ float v=0., a=.62; for(int i=0;i<7;i++){ v += a*gn(x + seed, P); x *= 2.; P *= 2.; a *= .52; } return v; }
+void main(){
+  vec2 uv = gl_FragCoord.xy/512.;
+  float P = 4.;
+  vec2 x = uv*P;
+  vec2 w = vec2(fbm(x, P, 3.1), fbm(x, P, 17.7));
+  vec2 y = x + w*1.6;
+  vec2 v = vec2(fbm(y, P, 7.3), fbm(y, P, 29.1));
+  o = vec4(clamp(.5 + v*.95, 0., 1.), 0., 1.);
+}`;
+
+/* wave equation on a grid: r = height now, g = height before */
+const WAVE_FS = `#version 300 es
+precision highp float; out vec4 o;
+uniform sampler2D u_prev; uniform vec4 u_nd[8]; uniform int u_nn; uniform float u_damp; uniform float u_aspect;
+void main(){
+  ivec2 c = ivec2(gl_FragCoord.xy), S = textureSize(u_prev, 0);
+  vec2 h = texelFetch(u_prev, c, 0).rg;
+  float s = texelFetch(u_prev, clamp(c+ivec2(1,0),ivec2(0),S-1), 0).r + texelFetch(u_prev, clamp(c-ivec2(1,0),ivec2(0),S-1), 0).r
+          + texelFetch(u_prev, clamp(c+ivec2(0,1),ivec2(0),S-1), 0).r + texelFetch(u_prev, clamp(c-ivec2(0,1),ivec2(0),S-1), 0).r;
+  float n = (s*.5 - h.g) * u_damp;
+  vec2 uv = gl_FragCoord.xy/vec2(S);
+  for (int i=0;i<8;i++){ if (i >= u_nn) break; vec4 d = u_nd[i];
+    vec2 v = (uv - d.xy)*vec2(u_aspect,1.); n += d.w*exp(-dot(v,v)/(d.z*d.z)); }
+  o = vec4(n, h.r, 0., 1.);
+}`;
+
+/* sand: each grain is a texel (x, y, vx, vy) */
+const SAND_FS = `#version 300 es
+precision highp float; out vec4 o;
+uniform sampler2D u_state; uniform vec4 u_modes[25]; uniform float u_t, u_settle, u_bounce, u_hands;
+uniform vec3 u_hand[4];
+#define PI 3.14159265
+float psi(vec2 p, vec4 md){
+  float r = length(p), th = atan(p.y,p.x);
+  float R = cos((md.y - .5 + md.x*.27)*PI*r);
+  if (md.x > .5) R *= smoothstep(0., .22 + .03*md.x, r);
+  return cos(md.x*th + md.z)*R;
+}
+float V(vec2 p){ float v = 0.; for (int i=0;i<25;i++){ vec4 m = u_modes[i]; if (m.w < .002) continue; float q = psi(p, m); v += m.w*q*q; } return v; }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+void main(){
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  vec4 st = texelFetch(u_state, c, 0);
+  vec2 x = st.xy, v = st.zw;
+  float e = .006;
+  float v0 = V(x);
+  vec2 g = vec2(V(x+vec2(e,0.)) - V(x-vec2(e,0.)), V(x+vec2(0.,e)) - V(x-vec2(0.,e))) / (2.*e);
+  vec2 id = vec2(c) + fract(u_t*13.1);
+  float ang = hash(id)*6.2832, mag = hash(id+7.3);
+  v += vec2(cos(ang), sin(ang)) * mag * sqrt(v0) * .0045 * u_bounce;   // grains jump where the plate moves
+  v -= g * .00045 * u_settle;                                          // …and drift to where it is still
+  for (int i=0;i<4;i++){ vec3 hd = u_hand[i]; if (hd.z <= 0.) continue;
+    vec2 d = x - hd.xy; float l = length(d); v += d/(l+1e-3) * .0016 * hd.z * u_hands * smoothstep(.2, .0, l); }
+  v *= .86;
+  float sp = length(v); if (sp > .02) v *= .02/sp;
+  x += v;
+  float r = length(x);
+  if (r > .99){ x *= .99/r; v = reflect(v, x/r) * .3; }
+  o = vec4(x, v);
+}`;
+const SAND_VS = `#version 300 es
+precision highp float;
+uniform sampler2D u_state; uniform vec2 u_res, u_off; uniform float u_size, u_plate; uniform int u_w;
+out float vs;
+void main(){
+  ivec2 c = ivec2(gl_VertexID % u_w, gl_VertexID / u_w);
+  vec4 st = texelFetch(u_state, c, 0);
+  gl_Position = vec4(st.xy * u_plate * min(u_res.x,u_res.y) / u_res + u_off, 0., 1.);
+  gl_PointSize = u_size;
+  vs = length(st.zw);
+}`;
+const SAND_PS = `#version 300 es
+precision highp float; out vec4 o; in float vs;
+uniform vec3 u_col; uniform float u_bright;
+void main(){
+  vec2 q = gl_PointCoord - .5; float d = dot(q,q);
+  if (d > .25) discard;
+  float a = (.55 - vs*30.) * smoothstep(.25,.05,d);
+  o = vec4(u_col * max(a, .12) * u_bright, 1.);
+}`;
+
 /* ── renderer ─────────────────────────────────────────────────────── */
 export class Fields {
   constructor(canvas) {
@@ -211,22 +451,39 @@ export class Fields {
     this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
     this.ok = !!this.gl;
     this.mouse = [0.5, 0.5]; this.mouseT = [0.5, 0.5]; this.down = 0;
-    this.drops = new Float32Array(64); this.dropI = 0;
-    this.scroll = 0; this.fade = 1;
+    this.scroll = 0; this.quality = 1;
     this.t0 = performance.now();
     this.prev = new Float32Array(STRINGS);
     this.texCache = new Map();
     this.onError = null;
+    this.flowOff = [0, 0]; this.flowDir = null; this.mCum = [0, 0]; this.mSmooth = [0, 0]; this.mDelta = [0, 0];
+    this.move = [0, 0]; this.pMouse = null;
+    this.newDrops = []; this.hands = new Map(); this.spin = 0; this.farPh = new Float32Array(8);
     if (!this.ok) return;
     const gl = this.gl;
+    this.floatOK = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    this.f32 = !!gl.getExtension('EXT_color_buffer_float');
     this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    this.vs = this._sh(gl.VERTEX_SHADER, `#version 300 es
-in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
+    this.vs = this._sh(gl.VERTEX_SHADER, QUAD_VS);
     this.blank = this._blankTex();
-    addEventListener('pointermove', e => { this.mouseT = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; this._moveDrop(e); }, { passive: true });
-    addEventListener('pointerdown', e => { this.down = 1; this.drop(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 1); });
-    addEventListener('pointerup', () => { this.down = 0; });
+    this.vao = gl.createVertexArray();          // empty VAO for gl_VertexID points
+    const pt = e => [e.clientX / innerWidth, 1 - e.clientY / innerHeight];
+    addEventListener('pointermove', e => {
+      this.mouseT = pt(e);
+      this._mouseFlow(e);
+      if (this.type === 'ripple') this._trail(e);
+      if (this.hands.has(e.pointerId)) this.hands.set(e.pointerId, pt(e));
+      else if (e.pointerType === 'mouse') this.hands.set('hover', pt(e));
+    }, { passive: true });
+    addEventListener('pointerdown', e => {
+      this.down = 1; const p = pt(e);
+      this.hands.set(e.pointerId, p);
+      if (this.type === 'ripple') this.drop(p[0], p[1], 1, 0.035);
+    });
+    const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    document.addEventListener('pointerleave', () => this.hands.delete('hover'));
     this._frame = this._frame.bind(this);
     requestAnimationFrame(this._frame);
   }
@@ -237,6 +494,18 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
     return s;
   }
+  _prog(fsSrc, vsSrc) {
+    const gl = this.gl;
+    const fs = this._sh(gl.FRAGMENT_SHADER, fsSrc);
+    const vs = vsSrc ? this._sh(gl.VERTEX_SHADER, vsSrc) : this.vs;
+    const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs);
+    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const loc = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(p, i); loc[u.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, u.name); }
+    return { p, loc };
+  }
 
   /** Compile a backdrop. Returns null on success or the error text. */
   compile(type, code) {
@@ -245,17 +514,10 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
     let body = def.frag;
     if (type === 'shader') body = def.wrap(code || SHADER_TEMPLATE);
     if (!body) body = `void main(){ outColor = vec4(0.,0.,0.,u_fade); }`;
-    const gl = this.gl;
     try {
-      const fs = this._sh(gl.FRAGMENT_SHADER, HEAD + body);
-      const p = gl.createProgram(); gl.attachShader(p, this.vs); gl.attachShader(p, fs);
-      gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      if (this.prog) gl.deleteProgram(this.prog);
-      this.prog = p; this.type = type;
-      this.loc = {};
-      const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(p, i); const name = u.name.replace(/\[0\]$/, ''); this.loc[name] = gl.getUniformLocation(p, u.name); }
+      const pr = this._prog(HEAD + body);
+      if (this.prog) this.gl.deleteProgram(this.prog);
+      this.prog = pr.p; this.loc = pr.loc; this.type = type;
       return null;
     } catch (e) {
       const msg = String(e.message || e).replace(/ERROR: 0:(\d+):/g, (_, l) => `line ${l - HEAD.split('\n').length - (type === 'shader' ? 6 : 0)}:`);
@@ -282,6 +544,7 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
     }
     return err;
   }
+  P(k) { const s = (BACKDROPS[this.type]?.params || {})[k]; return this.params?.[k] ?? s?.def; }
 
   _cssFallback(bd) {
     document.documentElement.style.background = bd.image ? `#000 url(${bd.image}) center/cover fixed` : '#05060a';
@@ -303,6 +566,7 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -317,69 +581,264 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`);
     return p;
   }
 
-  drop(x, y, amt = 1) {
-    const i = (this.dropI++ % 16) * 4;
-    this.drops.set([x, y, (performance.now() - this.t0) / 1000, amt], i);
+  /* ── render targets ── */
+  _target(w, h, fmt) {
+    const gl = this.gl, t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    const [ifmt, type] = fmt === 'f32' ? [gl.RGBA32F, gl.FLOAT] : fmt === 'f16' ? [gl.RGBA16F, gl.HALF_FLOAT] : [gl.RGBA8, gl.UNSIGNED_BYTE];
+    gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, gl.RGBA, type, null);
+    const filt = fmt === 'f32' ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+    const wrap = fmt === 'rgba8' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return ok ? { t, fb, w, h } : null;
   }
-  _moveDrop(e) {
-    const s = (this.params?.mouse_sensitivity ?? 30) / 100;
-    if (!s || this.type !== 'ripple') return;
-    const now = performance.now();
-    if (now - (this._lastDrop || 0) < 140 - s * 90) return;
-    this._lastDrop = now;
-    this.drop(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 0.25 + s * 0.4);
+  _quad() {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  _flowMap() {
+    if (this.flow) return this.flow;
+    const gl = this.gl;
+    const tg = this._target(512, 512, 'rgba8');
+    const pr = this._prog(FLOW_FS);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tg.fb); gl.viewport(0, 0, 512, 512);
+    gl.useProgram(pr.p); this._quad();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, tg.t); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return (this.flow = tg);
+  }
+
+  /* ── input that moves the fields ── */
+  // Cargo's rule: the mouse's smoothed movement pushes the current, and if you
+  // move faster than the current flows, the current turns to follow you.
+  _mouseFlow(e) {
+    const t = this.type; if (t !== 'ripple' && t !== 'parallax') return;
+    if (!this.P('mouse_interaction')) return;
+    const k = t === 'ripple' ? this.P('mouse_sensitivity') / 100 : this.P('mouse_speed') / 100;
+    if (this.pMouse) {
+      let dx = (e.clientX - this.pMouse[0]), dy = (e.clientY - this.pMouse[1]);
+      if (Math.abs(dx) < 200 && Math.abs(dy) < 200) {
+        if (t === 'parallax') { const a = -this.P('base_rotation') * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); [dx, dy] = [dx * c - dy * s, dx * s + dy * c]; }
+        this.mDelta = [dx * k, dy * k];
+        const sp = t === 'ripple' ? 0.15 * this.P('target_speed') : this.P('speed') / 10;
+        if (Math.hypot(dx * k, dy * k) > sp * 1.4) this.flowDir = Math.atan2(dy, dx);
+      }
+    }
+    this.pMouse = [e.clientX, e.clientY];
+  }
+  _trail(e) {
+    const s = this.P('mouse_sensitivity') / 100 * this.P('waves');
+    if (!s) return;
+    const now = performance.now();
+    if (now - (this._lastTrail || 0) < 24) return;
+    this._lastTrail = now;
+    this.drop(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 0.12 + s * 0.25, 0.012);
+  }
+  /** A drop in the liquid at (x, y) 0…1, y up. */
+  drop(x, y, amt = 1, r = 0.02) { if (this.newDrops.length < 8) this.newDrops.push([x, y, r, amt]); }
+
+  /* ── frame ── */
   _frame(now) {
     requestAnimationFrame(this._frame);
     if (document.hidden || !this.prog) return;
     const gl = this.gl, c = this.canvas;
-    const dpr = Math.min(devicePixelRatio || 1, this.type === 'field' || this.type === 'shader' ? 1.5 : 2) * (this.quality || 1);
+    const heavy = this.type === 'field' || this.type === 'shader' || this.type === 'ripple' || this.type === 'parallax';
+    const dpr = Math.min(devicePixelRatio || 1, heavy ? 1.5 : 2) * (this.quality || 1);
     const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    gl.viewport(0, 0, w, h);
+    const dt = Math.min(0.05, (now - (this._lastF || now)) / 1000); this._lastF = now;
+    const f60 = dt * 60;
     this.mouse[0] += (this.mouseT[0] - this.mouse[0]) * 0.06;
     this.mouse[1] += (this.mouseT[1] - this.mouse[1]) * 0.06;
     const t = (now - this.t0) / 1000;
-
-    // strings that just rose make drops in the water, placed around a ring
     const g = HARP.glow;
-    if (this.type === 'ripple') for (let s = 0; s < STRINGS; s++) {
-      if (g[s] - this.prev[s] > 0.08) {
-        const a = s / STRINGS * Math.PI * 2 - Math.PI / 2;
-        this.drop(0.5 + Math.cos(a) * 0.28 * innerHeight / innerWidth, 0.5 + Math.sin(a) * 0.28, 0.6 + g[s]);
-      }
+    this.spin += dt * HARP.level * 0.6;
+
+    // Cargo-style smoothed mouse push
+    this.mSmooth[0] = this.mDelta[0] * 0.1 + this.mSmooth[0] * 0.9;
+    this.mSmooth[1] = this.mDelta[1] * 0.1 + this.mSmooth[1] * 0.9;
+    this.mDelta = [0, 0];
+    this.mCum[0] += this.mSmooth[0] * f60; this.mCum[1] += this.mSmooth[1] * f60;
+
+    if (this.type === 'ripple') this._liquidStep(f60, t, g);
+    if (this.type === 'parallax') {
+      const sp = this.P('speed') / 10 * (1 + HARP.level * this.P('listen') * 2);
+      const a = this.flowDir ?? (this.P('xy_direction') - this.P('base_rotation')) * Math.PI / 180;
+      this.move[0] += Math.cos(a) * sp * f60; this.move[1] += Math.sin(a) * sp * f60;
     }
     this.prev.set(g);
 
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
     gl.useProgram(this.prog);
     const L = this.loc, u1 = (n, v) => L[n] && gl.uniform1f(L[n], v);
     gl.uniform2f(L.u_res, w, h);
-    u1('u_time', t);
+    u1('u_time', t); u1('u_dpr', dpr);
     L.u_mouse && gl.uniform2f(L.u_mouse, this.mouse[0], this.mouse[1]);
     u1('u_down', this.down);
     u1('u_level', HARP.level);
     u1('u_scroll', this.scroll * dpr);
     u1('u_fade', 1);
+    u1('u_spin', this.spin);
     L.u_str && gl.uniform1fv(L.u_str, g);
-    L.u_drops && gl.uniform4fv(L.u_drops, this.drops);
     const tex = this.tex || this.blank;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.t);
     L.u_tex && gl.uniform1i(L.u_tex, 0);
     L.u_texRes && gl.uniform2f(L.u_texRes, tex.w, tex.h);
     u1('u_hasTex', this.tex ? 1 : 0);
+    if (this.type === 'parallax') L.u_move && gl.uniform2f(L.u_move, this.move[0] + this.mCum[0], this.move[1] + this.mCum[1]);
+    if (this.type === 'ripple') this._liquidUniforms(L);
     const spec = (BACKDROPS[this.type] || {}).params || {};
     for (const [k, s] of Object.entries(spec)) {
       if (!L[k]) continue;
       const v = this.params[k] ?? s.def;
       if (s.type === 'color') { const [r, gg, b] = hex(v); gl.uniform3f(L[k], r, gg, b); }
+      else if (s.type === 'select') gl.uniform1f(L[k], Math.max(0, s.options.findIndex(o => o[0] === v)));
       else gl.uniform1f(L[k], s.type === 'bool' ? (v ? 1 : 0) : +v);
     }
     if (this.type === 'none') { const [r, gg, b] = hex(this.bgColor); gl.clearColor(r, gg, b, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this._quad();
+    if (this.type === 'cymatics') this._sand(t, w, h, dpr);
   }
+
+  /* ── liquid ── */
+  _liquidStep(f60, t, g) {
+    const gl = this.gl;
+    this._flowMap();
+    // the current (Cargo: 0.15 × speed px per frame, mouse can turn it)
+    const sp = 0.15 * this.P('target_speed') * (1 + HARP.level * this.P('listen'));
+    const a = this.flowDir ?? -this.P('direction') * Math.PI / 180;
+    this.flowOff[0] += Math.cos(a) * sp * f60; this.flowOff[1] += Math.sin(a) * sp * f60;
+    // strings that rise drop into the water around a ring
+    for (let s = 0; s < STRINGS; s++) if (g[s] - this.prev[s] > 0.06) {
+      const an = Math.PI / 2 + s / STRINGS * Math.PI * 2;
+      const R = 0.3;
+      this.drop(0.5 + Math.cos(an) * R * innerHeight / innerWidth, 0.5 - Math.sin(an) * R, 0.5 + g[s], 0.03);
+    }
+    // Faraday patterns: the 8 loudest strings. Pitch sets the wavelength, the string sets the symmetry.
+    const act = [...g].map((e, s) => [e, s]).filter(([e]) => e > 0.02).sort((x, y) => y[0] - x[0]).slice(0, 8);
+    this.far = new Float32Array(32);
+    const f0 = HARP.freqs[0] || 100;
+    act.forEach(([e, s], i) => {
+      const lam = Math.max(16, 170 / Math.sqrt(HARP.freqs[s] / f0) / Math.sqrt(HARP.harm[s] || 1));
+      const n = [4, 6, 5, 3, 8, 7][s % 6];
+      this.far.set([2 * Math.PI / lam, n, s * 0.37, Math.min(1, e) * this.P('listen')], i * 4);
+      this.farPh[i] = 0.55 + 0.45 * Math.sin(t * (1.3 + (s % 5) * 0.4) + s);
+    });
+    // the wave simulation
+    if (!this.floatOK) return;
+    const W = Math.min(320, Math.round(innerWidth / 4)), H = Math.max(2, Math.round(W * innerHeight / innerWidth));
+    if (!this.wave || this.wave.w !== W || this.wave.h !== H) {
+      const A = this._target(W, H, 'f16'), B = this._target(W, H, 'f16');
+      if (!A || !B) { this.floatOK = false; return; }
+      for (const tg of [A, B]) { gl.bindFramebuffer(gl.FRAMEBUFFER, tg.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+      this.wave = { a: A, b: B, w: W, h: H };
+      this.waveProg = this.waveProg || this._prog(WAVE_FS);
+    }
+    const P = this.waveProg; gl.useProgram(P.p);
+    gl.viewport(0, 0, W, H);
+    gl.uniform1f(P.loc.u_damp, 0.988); gl.uniform1f(P.loc.u_aspect, innerWidth / innerHeight);
+    for (let step = 0; step < 2; step++) {
+      const nd = new Float32Array(32);
+      const drops = step === 0 ? this.newDrops.splice(0) : [];
+      drops.forEach((d, i) => nd.set([d[0], d[1], d[2], d[3] * 0.6 * this.P('waves')], i * 4));
+      gl.uniform4fv(P.loc.u_nd, nd); gl.uniform1i(P.loc.u_nn, drops.length);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.wave.a.t); gl.uniform1i(P.loc.u_prev, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.wave.b.fb);
+      this._quad();
+      [this.wave.a, this.wave.b] = [this.wave.b, this.wave.a];
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  _liquidUniforms(L) {
+    const gl = this.gl;
+    L.u_flowOff && gl.uniform2f(L.u_flowOff, (this.flowOff[0] + this.mCum[0]), (this.flowOff[1] + this.mCum[1]));
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.flow.t); L.u_flow && gl.uniform1i(L.u_flow, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.wave ? this.wave.a.t : this.blank.t); L.u_wave && gl.uniform1i(L.u_wave, 2);
+    L.u_hasWave && gl.uniform1f(L.u_hasWave, this.wave && this.floatOK ? 1 : 0);
+    L.u_far && gl.uniform4fv(L.u_far, this.far || new Float32Array(32));
+    L.u_farPhase && gl.uniform1fv(L.u_farPhase, this.farPh);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /* ── sand ── */
+  _sand(t, w, h, dpr) {
+    const gl = this.gl;
+    if (!this.floatOK) return;
+    const N = Math.round(this.P('grains')) * 1024, SW = 256, SH = Math.ceil(N / SW);
+    const fmt = this.f32 ? 'f32' : 'f16';
+    if (!this.sand || this.sand.h !== SH) {
+      const A = this._target(SW, SH, fmt), B = this._target(SW, SH, fmt);
+      if (!A || !B) { this.floatOK = false; return; }
+      const init = new Float32Array(SW * SH * 4);
+      for (let i = 0; i < SW * SH; i++) { const r = Math.sqrt(Math.random()) * 0.98, a = Math.random() * 6.2832; init.set([Math.cos(a) * r, Math.sin(a) * r, 0, 0], i * 4); }
+      for (const tg of [A, B]) { gl.bindTexture(gl.TEXTURE_2D, tg.t); gl.texImage2D(gl.TEXTURE_2D, 0, this.f32 ? gl.RGBA32F : gl.RGBA16F, SW, SH, 0, gl.RGBA, gl.FLOAT, init); }
+      this.sand = { a: A, b: B, h: SH };
+      this.sandProg = this.sandProg || this._prog(SAND_FS);
+      this.sandDraw = this.sandDraw || this._prog(SAND_PS, SAND_VS);
+      this.modes = plateModes();
+    }
+    // modes: each string is a figure on the plate; its energy is that figure's strength
+    const md = new Float32Array(100), g = HARP.glow;
+    let any = 0;
+    for (let s = 0; s < STRINGS; s++) {
+      const [n, m] = this.modes[(s + (HARP.harm[s] > 1 ? Math.min(24 - s, (HARP.harm[s] - 1) * 3) : 0)) % 25];
+      const e = Math.min(1, g[s]); any += e;
+      md.set([n, m, s * 0.7, e], s * 4);
+    }
+    const rest = this.P('rest') * Math.max(0, 1 - any * 1.5), rm = this.modes[Math.round(this.P('restMode')) % 25];
+    // the figure at rest rides on a free slot (the quietest string)
+    let q = 0; for (let s = 1; s < STRINGS; s++) if (md[s * 4 + 3] < md[q * 4 + 3]) q = s;
+    if (rest > md[q * 4 + 3]) md.set([rm[0], rm[1], 0.3, rest], q * 4);
+    const plate = this.P('plate');
+    const hands = new Float32Array(12); let hi = 0;
+    for (const [, p] of this.hands) {
+      if (hi >= 4) break;
+      const sx = ((p[0] - 0.5) * 2 - this.P('plateX')) * w / Math.min(w, h) / plate, sy = ((p[1] - 0.5) * 2 - this.P('plateY')) * h / Math.min(w, h) / plate;
+      hands.set([sx, sy, 1], hi++ * 3);
+    }
+    const P = this.sandProg; gl.useProgram(P.p);
+    gl.uniform4fv(P.loc.u_modes, md); gl.uniform1f(P.loc.u_t, t);
+    gl.uniform1f(P.loc.u_settle, this.P('settle')); gl.uniform1f(P.loc.u_bounce, this.P('bounce'));
+    gl.uniform1f(P.loc.u_hands, this.P('hands') ? 1 : 0); gl.uniform3fv(P.loc.u_hand, hands);
+    gl.viewport(0, 0, 256, this.sand.h);
+    for (let k = 0; k < 2; k++) {
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sand.a.t); gl.uniform1i(P.loc.u_state, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.sand.b.fb); this._quad();
+      [this.sand.a, this.sand.b] = [this.sand.b, this.sand.a];
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    const D = this.sandDraw; gl.useProgram(D.p);
+    gl.bindVertexArray(this.vao);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sand.a.t); gl.uniform1i(D.loc.u_state, 0);
+    gl.uniform2f(D.loc.u_res, w, h); gl.uniform1f(D.loc.u_size, this.P('size') * dpr); gl.uniform1i(D.loc.u_w, 256);
+    gl.uniform1f(D.loc.u_plate, plate); gl.uniform1f(D.loc.u_bright, this.P('bright')); gl.uniform2f(D.loc.u_off, this.P('plateX'), this.P('plateY'));
+    const [r, gg, b] = hex(this.P('sand')); gl.uniform3f(D.loc.u_col, r, gg, b);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.POINTS, 0, N);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  }
+}
+
+/* the first 25 figures of a round plate, ordered roughly by pitch:
+   n nodal diameters, m nodal circles */
+function plateModes() {
+  const list = [];
+  for (let n = 0; n <= 8; n++) for (let m = 1; m <= 6; m++) if (n + m > 1) list.push([n, m, (0.6 * n + 1.25 * m) ** 2]);
+  return list.sort((a, b) => a[2] - b[2]).slice(0, 25).map(([n, m]) => [n, m]);
 }
 
 function hex(h = '#000') {

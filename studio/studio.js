@@ -229,6 +229,7 @@ const BLOCK_TYPES = {
   harp:    { label: 'Playable harp', fields: [['caption', 'textarea', 'Caption beside it'], ...layoutFields()] },
   float:   { label: 'Floating object (front)', fields: [['src', 'image', 'Picture or GIF'], ['alt', 'text', 'Description'], ['size', 'number', 'Size (% of screen)'], ['ring', 'number', 'Sensor ring radius (0.3–0.6)'], ['playable', 'bool', 'Playable']] },
   resonator: { label: 'Resonance controls', fields: [] },
+  instrument:{ label: 'The instrument (playable, with recorder)', fields: [['xray', 'number', 'X-ray at rest (0–1)'], ['caption', 'textarea', 'Caption']] },
   bullets: { label: '• bullets', fields: [['count', 'number', 'How many'], ...layoutFields()] },
   space:   { label: 'Space', fields: [['size', 'number', 'Lines']] },
   html:    { label: 'Raw HTML', fields: [['html', 'code', 'HTML'], ...layoutFields()] },
@@ -380,6 +381,7 @@ function fieldTab(ed, pg) {
       for (const [k, s] of Object.entries(spec)) {
         if (s.type === 'bool') bd.params[k] = Math.random() > 0.5;
         else if (s.type === 'color') continue;
+        else if (s.type === 'select') bd.params[k] = s.options[Math.floor(Math.random() * s.options.length)][0];
         else bd.params[k] = +(s.min + Math.random() * (s.max - s.min)).toFixed(s.step < 1 ? 2 : 0);
       }
       changed('backdrop'); changed('site'); renderEditor();
@@ -411,6 +413,9 @@ function param(obj, k, s, on) {
   const v = obj[k] ?? s.def;
   if (s.type === 'bool') {
     const c = h('input', { type: 'checkbox' }); c.checked = !!v; c.onchange = () => { obj[k] = c.checked; on(); }; row.append(c);
+  } else if (s.type === 'select') {
+    const c = h('select'); s.options.forEach(([val, lab]) => c.append(h('option', { value: val }, lab))); c.value = v;
+    c.onchange = () => { obj[k] = c.value; on(); }; row.append(c);
   } else if (s.type === 'color') {
     const c = h('input', { type: 'color' }); c.value = v; c.oninput = () => { obj[k] = c.value; on(); }; row.append(c, h('output', {}, ''));
   } else {
@@ -473,9 +478,13 @@ const HARP_SPEC = {
   root:       { min: 20, max: 330, step: 0.5, label: 'Root Hz' },
   attack:     { min: 0.03, max: 4, step: 0.01, label: 'Magnet attack s' },
   decay:      { min: 0.5, max: 30, step: 0.1, label: 'Decay s' },
-  coupling:   { min: 0, max: 1.5, step: 0.01, label: 'Coupling (ecosystem)' },
-  brightness: { min: 0, max: 1, step: 0.01, label: 'Pressure → harmonics' },
-  beating:    { min: 0, max: 1.5, step: 0.01, label: 'Beating' },
+  coupling:   { min: 0, max: 1.5, step: 0.01, label: 'Bridge coupling (strings answer each other)' },
+  harmonics:  { min: 1, max: 9, step: 1, label: 'Highest harmonic at full pressure' },
+  brightness: { min: 0, max: 1, step: 0.01, label: 'Magnet saturation (overtones)' },
+  beating:    { min: 0, max: 1.5, step: 0.01, label: 'Beating (two planes)' },
+  stiffness:  { min: 0, max: 1, step: 0.01, label: 'Steel stiffness' },
+  body:       { min: 0, max: 1.5, step: 0.01, label: 'Wooden body' },
+  dream:      { type: 'bool', label: 'Dreams when left alone (plays itself after a minute)' },
   reverb:     { min: 0, max: 1, step: 0.01, label: 'Reverb' },
   volume:     { min: 0, max: 1, step: 0.01, label: 'Volume' },
   droneVolume:{ min: 0, max: 1, step: 0.01, label: 'Drone volume' },
@@ -484,7 +493,7 @@ const HARP_SPEC = {
 function harpEditor(ed) {
   const H = DRAFT.site.harp = { ...DEFAULTS, ...(DRAFT.site.harp || {}) };
   ed.append(h('h2', {}, 'The harp'));
-  ed.append(h('p', { class: 'hint' }, 'One instrument runs under the whole site: 25 strings driven by magnets, feeding each other through the frame. Visitors play it with the floating harp, the letters on their keyboard, the menu and lists. Tune it here and play it with the strip on the left.'));
+  ed.append(h('p', { class: 'hint' }, 'One instrument runs under the whole site: a physical model of 25 steel strings, each with a magnet that listens to its string through a filter and pushes back — pressure chooses which harmonic the magnet feeds. All strings stand on one bridge and one wooden body, so they ring in sympathy. Visitors play it with the floating harp, the letters on their keyboard, the menu and lists. Tune it here and play it with the strip on the left.'));
   const sel = h('select');
   [...Object.keys(TUNINGS), 'custom'].forEach(k => sel.append(h('option', { value: k }, k)));
   sel.value = H.tuning;

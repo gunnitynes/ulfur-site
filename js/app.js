@@ -8,11 +8,13 @@
 
 import { HARP, Segulharpa, STRINGS } from './harp.js';
 import { Fields } from './fields.js';
+import { Phrase, Dream } from './play.js';
+import { instrumentBlock } from './instrument.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const KEYROWS = 'zxcvbnmasdfghjklqwertyuio'; // 25 keys, low → high
-let SITE = null, PAGE = null, fields = null, rings = [], rafOn = false;
+let SITE = null, PAGE = null, fields = null, rings = [], instruments = [], rafOn = false;
 const page = $('#page');
 
 /* ── boot ─────────────────────────────────────────────────────────── */
@@ -115,7 +117,7 @@ function drawPin() {
 
 /* ── blocks ───────────────────────────────────────────────────────── */
 function render() {
-  rings = [];
+  rings = []; instruments = [];
   page.innerHTML = '';
   const wrap = el('div', PAGE.layout === 'stage' ? 'stage' : 'column');
   const grid = PAGE.layout === 'stage' ? wrap : el('div', 'grid');
@@ -193,12 +195,17 @@ const BLOCKS = {
     return d;
   },
   resonator: b => resonator(b),
+  instrument: b => {
+    const { node, inst } = instrumentBlock(b, { soundOn, note, md, harpCfg: () => SITE.site.harp || {} });
+    instruments.push(inst);
+    return node;
+  },
 };
 
 /* ── the Ring: 25 sensors around a circle; play by angle, press by depth ─ */
 class Ring {
   constructor(host, o) {
-    this.host = host; this.o = o; this.held = -1; this.hover = -1;
+    this.host = host; this.o = o; this.fingers = new Map(); this.hover = -1;
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-50 -50 100 100'); svg.classList.add('ring');
     if (o.strings) {
@@ -251,35 +258,38 @@ class Ring {
   async down(e) {
     e.preventDefault();
     this.host.setPointerCapture?.(e.pointerId);
+    Dream.human();
     if (!HARP.on) await soundOn();
     const { s, p } = this.locate(e);
-    this.held = s; this.t0 = performance.now(); this.p0 = p;
+    this.fingers.set(e.pointerId, { s, t0: performance.now() });
     HARP.touch(s, p);
     this.host.classList.add('awake');
   }
   move(e) {
     const { s, p, d } = this.locate(e);
-    if (this.held >= 0) {
+    const f = this.fingers.get(e.pointerId);
+    if (f) {
       // pressure grows the longer you hold
-      const held = (performance.now() - this.t0) / 1000;
+      const held = (performance.now() - f.t0) / 1000;
       const pp = Math.min(1, p + held * 0.12);
-      if (s !== this.held) { HARP.release(this.held); this.held = s; this.t0 = performance.now(); }
+      if (s !== f.s) { if (![...this.fingers.values()].some(g => g !== f && g.s === f.s)) HARP.release(f.s); f.s = s; f.t0 = performance.now(); }
       HARP.touch(s, pp);
-    } else if (HARP.on && d < 1.05 && s !== this.hover) {
+    } else if (HARP.on && e.pointerType === 'mouse' && d < 1.05 && s !== this.hover) {
       if (this.hover >= 0) HARP.strike(s, 0.14);              // brushing across = a breath on each string
       this.hover = s;
     }
   }
-  up() {
-    if (this.held >= 0) HARP.release(this.held);
-    this.held = -1;
+  up(e) {
+    const f = this.fingers.get(e.pointerId); if (!f) return;
+    this.fingers.delete(e.pointerId);
+    if (![...this.fingers.values()].some(g => g.s === f.s)) HARP.release(f.s);
   }
   tick() {
     const g = HARP.glow;
     for (let s = 0; s < STRINGS; s++) {
       const v = g[s];
-      this.halos[s].style.opacity = Math.min(1, v * 1.4);
-      this.halos[s].setAttribute('r', 2 + v * 9);
+      this.halos[s].style.opacity = Math.min(0.9, v * 1.1);
+      this.halos[s].setAttribute('r', 1.6 + v * 4.2);
       this.dots[s].style.fillOpacity = 0.45 + v * 0.55;
       if (this.lines[s]) { this.lines[s].style.stroke = `rgba(223,243,255,${0.22 + v * 0.78})`; this.lines[s].style.strokeWidth = 0.3 + v * 0.5; }
     }
@@ -290,6 +300,7 @@ function startTick() {
   if (rafOn) return; rafOn = true;
   const loop = () => {
     rings.forEach(r => r.tick());
+    instruments.forEach(i => i.draw());
     page.querySelectorAll('.list li').forEach(li => li.style.setProperty('--e', HARP.glow[+li.dataset.s].toFixed(3)));
     page.querySelectorAll('.meter').forEach(m => [...m.children].forEach((b, s) => b.style.setProperty('--e', HARP.glow[s].toFixed(3))));
     requestAnimationFrame(loop);
@@ -350,12 +361,14 @@ function setDroneWanted(on) { localStorage.setItem('ulfur.drone', on ? 'on' : 'o
 
 async function soundOn() {
   await HARP.start();
+  Dream.watch();
   if (PAGE?.drone && droneWanted()) HARP.setDrone(true);
   $('#snd').classList.add('on'); $('#snd').classList.remove('breathe');
   $('#snd').textContent = '• sound'; $('#sndmore').hidden = false;
   syncSound();
 }
 function soundOff() {
+  Dream.stop(); Phrase.stopPlay();
   HARP.stop(); $('#snd').classList.remove('on'); $('#snd').textContent = '◦ sound'; $('#sndmore').hidden = true;
 }
 function syncSound() { $('#drone').classList.toggle('on', !!HARP.droneOn); $('#drone').textContent = (HARP.droneOn ? '• ' : '◦ ') + 'drone'; }
@@ -376,8 +389,19 @@ function wireSound() {
 function note(t) { const n = $('#note'); n.textContent = t; n.classList.add('show'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('show'), 3200); }
 
 /* someone left a chord: ?chord=… (or your own, from last time) */
-function maybeGift() {
+async function maybeGift() {
   if (PREVIEW) return;
+  const pq = new URLSearchParams(location.search).get('phrase');
+  if (pq) {
+    const ph = await Phrase.decode(pq);
+    if (ph) {
+      const g = $('#gift');
+      g.innerHTML = `someone left a phrase in the harp · ${(ph.dur / 1000).toFixed(0)} s<button>◦ listen</button>`;
+      g.hidden = false;
+      g.querySelector('button').onclick = async () => { g.hidden = true; await soundOn(); Phrase.play(ph); };
+      return;
+    }
+  }
   const q = new URLSearchParams(location.search).get('chord');
   const mine = localStorage.getItem('ulfur.chord');
   const code = q || mine; if (!code) return;
@@ -396,6 +420,7 @@ function wireKeys() {
     if (!SITE.site.keys || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (e.target.closest('input,textarea,select,[contenteditable]')) return;
     const s = KEYROWS.indexOf(e.key.toLowerCase()); if (s < 0) return;
+    Dream.human();
     if (!HARP.on) await soundOn();
     const p = e.shiftKey ? 0.95 : 0.45;
     down.set(s, { t: performance.now(), p });

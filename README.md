@@ -12,37 +12,62 @@ What is new is that **the whole site is one instrument**.
 
 ## The instrument
 
-`js/harp.js` is a model of the Segulharpa running in the browser: 25 strings,
-each driven by a magnet rather than plucked, so notes swell in and ring on.
+`js/harp-worklet.js` is a physical model of the Segulharpa running in an
+AudioWorklet (about 2 % of one CPU core with all 25 strings sounding):
 
-- **Pressure climbs the harmonics.** Touch lightly for the fundamental; press
-  nearer the centre of the harp, hold longer, or hold Shift, and the string moves
-  up its harmonic series — as on the real instrument.
-- **The strings feed each other.** Energy flows through the frame between strings
-  whose pitches sit at simple ratios, so a chord keeps changing after you let go
-  and no two chords decay alike (the "eco-system" from the Segulharpa text).
-- **Outside sound goes through the strings.** On the *Resonance* page the drone
-  recording, the visitor's microphone, or their own sound file is sent through
-  25 resonators; strings near those pitches ring in sympathy.
+- **25 steel strings**, each two digital waveguides (the two planes a string
+  vibrates in, slightly detuned, so it beats and decays in two stages like real
+  steel), with a little stiffness so the partials stretch.
+- **A magnet under every string is a sustainer**: it listens to its own string
+  through a band-pass tuned to one harmonic and pushes back in phase. Pressure
+  chooses the harmonic, so pressing harder makes the 2nd, 3rd, 5th… harmonic
+  *bloom* while the fundamental dies away, as on the instrument (and an e-bow).
+  The magnets saturate a little (brightness), which adds overtones.
+- **One bridge, one wooden body.** Every string feeds the bridge; the body
+  resonates and feeds every string back. Strings near each other's partials
+  start ringing on their own. Outside sound (the drone, the microphone, a file)
+  enters the same bridge, so sympathetic resonance is physics, not an effect.
 
-Visitors play it by touching the floating harp, by typing (z…m, a…l, q…o are
-the 25 strings), by brushing menu links and list rows (each page and row has its
-own string), and on the *Segulharpa* page with a drawn harp that sits on top of
-the real one in the photo.
+`js/harp.js` is the hand on it (touch, release, kiss, damp) and `js/play.js`
+is what grows around it:
 
-**Keep this chord** copies a link. Whoever opens it hears the chord you were
-holding — a way to leave something in the harp for someone else.
+- **Play page** (`instrument` block, `js/instrument.js`): the walnut disc seen
+  from above, the 25 copper and silver sensors, many fingers at once. Slide up
+  on a sensor to climb harmonics, sideways to glide, tap for a kiss, touch the
+  sound hole to brake. **X-ray** shows the strings vibrating in the chosen
+  harmonic and the red lights of the drivers under the wood.
+- **Leave a phrase**: record what your hands do (up to 90 s) and copy a link;
+  whoever opens it hears the harp play it (`?phrase=…`, compressed).
+- **Record the sound**: saves the audio as a file.
+- **Dreaming**: left alone with sound on for a minute, the harp plays itself,
+  choosing strings related by simple ratios to whatever is ringing. Any touch
+  wakes it. (Studio → Harp → "Dreams when left alone".)
+- **MIDI**: plug in a keyboard. Velocity = pressure, aftertouch and the mod
+  wheel climb the harmonics, the sustain pedal holds.
+- Keys z…m a…l q…o still play the 25 strings; **Keep this chord** still works.
 
 ## The fields
 
-Every page has a backdrop drawn by a shader (`js/fields.js`), and every shader
-listens to the harp: kaleidoscope wedges light with their strings, the water
-gets drops when strings rise, the magnetic field (new: 25 electromagnets, one per
-string) blooms with whatever is ringing.
+Every page has a backdrop drawn by a shader (`js/fields.js`), and every one
+listens to the harp.
 
-Kinds: `kaleidoscope`, `ripple`, `parallax`, `field`, `shader`, `none`.
-`shader` takes your own GLSL in Shadertoy form (`mainImage`), with two extra
-inputs: `iLevel` (how loud the harp is) and `iString(i)` (energy of string *i*).
+- `kaleidoscope`: the Cargo kaleidoscope with its exact settings; sound turns
+  the mirrors.
+- `ripple`: **liquid**. Cargo's ripple, rebuilt exactly: the picture melted
+  ±100 px through a drifting flow map (now generated on the GPU), and the mouse
+  steers the current. On top of it, a real wave simulation (your touches make
+  waves that travel and reflect), plus **Faraday waves**, the standing
+  crystal patterns a liquid makes when sound drives it, one per ringing string,
+  with pitch setting the wavelength. The Segulharpa and Arborescence pages use
+  their original pictures again (the mirror installation and the album cover).
+- `parallax`: Cargo's parallax, rebuilt exactly: the painting tiled in layers,
+  each with a triangle knocked out, twisting and drifting at its own depth.
+  Sound opens the windows.
+- `cymatics` (new): 65,000 grains of sand on a round plate. Every string is a
+  figure of the plate; the sand settles on the nodal lines of the chord being
+  played. Hands push the sand.
+- `field`: 25 electromagnets drawn as field lines.
+- `shader`: your own GLSL in Shadertoy form, with `iLevel` and `iString(i)`.
 
 ## The studio — `/studio/`
 
@@ -69,7 +94,10 @@ No build step. Open the folder with any static server.
 index.html           the shell
 data/site.json       ALL content: pages, blocks, menu, fields, harp settings
 data/media.json      list of pictures and sounds the studio offers
-js/harp.js           the instrument
+js/harp-worklet.js   the instrument's physics (audio thread)
+js/harp.js           the hand on the instrument
+js/play.js           phrases, recording, dreaming, MIDI
+js/instrument.js     the playable disc (Play page)
 js/fields.js         the shaders (add a field type = add an entry to BACKDROPS)
 js/app.js            pages and blocks (add a block type = a function in BLOCKS)
 studio/              the editor
