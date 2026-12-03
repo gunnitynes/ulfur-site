@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Studio — Úlfur</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="studio.css">
+<script type="module" src="studio.js"></script>
+</head>
+<body>
+<header id="top">
+  <div class="brand">• ÚLFUR <span>studio</span></div>
+  <div id="status" role="status"></div>
+  <div class="actions">
+    <button id="undo" title="Undo (⌘Z)">↶</button>
+    <button id="redo" title="Redo (⇧⌘Z)">↷</button>
+    <button id="history" title="Earlier published versions">history</button>
+    <button id="exportBtn" title="Download the draft as site.json">export</button>
+    <label class="btn" title="Load a site.json">import<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+    <button id="discard" title="Throw away the draft and load what is published">discard draft</button>
+    <button id="account" title="GitHub key"></button>
+    <button id="publish" class="primary">publish</button>
+  </div>
+</header>
+
+<div id="shell">
+  <nav id="side">
+    <section>
+      <h3>Pages <button id="addPage" class="mini" title="New page">+</button></h3>
+      <ol id="pages"></ol>
+    </section>
+    <section>
+      <h3>Instrument &amp; site</h3>
+      <ol class="flat">
+        <li><button data-panel="harp">Harp — tuning &amp; physics</button></li>
+        <li><button data-panel="site">Site — menu, colours</button></li>
+        <li><button data-panel="media">Media — pictures &amp; sounds</button></li>
+        <li><button data-panel="help">How this works</button></li>
+      </ol>
+    </section>
+    <section class="keys">
+      <h3>Play</h3>
+      <div id="miniKeys" title="Plays the preview's harp"></div>
+    </section>
+  </nav>
+
+  <main id="editor"></main>
+
+  <section id="previewCol">
+    <div class="pvbar">
+      <span id="pvPath">/</span>
+      <span class="sp"></span>
+      <button data-dev="desk" class="on">computer</button>
+      <button data-dev="phone">phone</button>
+      <button id="pvOpen" title="Open the draft in its own tab">↗</button>
+    </div>
+    <div id="pvFrameWrap"><iframe id="pv" src="../index.html?preview" title="Live preview"></iframe></div>
+  </section>
+</div>
+
+<dialog id="dlg"><form method="dialog"><div id="dlgBody"></div><menu><button value="cancel">close</button></menu></form></dialog>
+<div id="toast"></div>
+</body>
+</html>

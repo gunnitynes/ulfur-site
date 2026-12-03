@@ -1,0 +1,49 @@
+{
+ "images": [
+  {
+   "src": "images/arborescence.jpg",
+   "w": 1594,
+   "h": 1600
+  },
+  {
+   "src": "images/floating-segulharpa.gif",
+   "w": 1332,
+   "h": 1323
+  },
+  {
+   "src": "images/painting-tm-davy.jpg",
+   "w": 1467,
+   "h": 1800
+  },
+  {
+   "src": "images/quarry-texture.jpg",
+   "w": 2048,
+   "h": 1363
+  },
+  {
+   "src": "images/quarry.jpg",
+   "w": 2400,
+   "h": 1598
+  },
+  {
+   "src": "images/segulharpa-inside.jpg",
+   "w": 1340,
+   "h": 2010
+  },
+  {
+   "src": "images/segulharpa-sensors.jpg",
+   "w": 1340,
+   "h": 893
+  },
+  {
+   "src": "images/segulharpa-wiring.jpg",
+   "w": 1953,
+   "h": 1305
+  }
+ ],
+ "audio": [
+  {
+   "src": "media/harp_drones.mp3"
+  }
+ ]
+}

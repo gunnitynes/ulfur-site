@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Úlfur</title>
+<meta name="description" content="Úlfur Hansson — Icelandic composer, sound artist and maker of the Segulharpa, the electromagnetic harp.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05060a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="data/site.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body class="loading">
+<canvas id="fields" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<nav id="menu" aria-label="Menu">
+  <button id="dot" class="dot" aria-label="Menu" aria-expanded="false">•</button>
+  <div id="links"></div>
+</nav>
+
+<main id="page" tabindex="-1"></main>
+
+<footer id="pin" aria-label="Pages"></footer>
+
+<aside id="sound" aria-label="Sound">
+  <button id="snd" title="The site is an instrument. Turn on its sound.">◦ sound</button>
+  <span id="sndmore" hidden>
+    <button id="drone" title="Úlfur's harp drones, looped">◦ drone</button>
+    <button id="keep" title="Copy a link that plays the chord you are holding now">◦ keep this chord</button>
+  </span>
+  <span id="note" role="status"></span>
+</aside>
+
+<div id="gift" hidden></div>
+<noscript><p style="color:#fff;font:14px/1.4 sans-serif;padding:3rem">Úlfur Hansson — composer, sound artist, maker of the Segulharpa. This site is an instrument and needs JavaScript.</p></noscript>
+</body>
+</html>
