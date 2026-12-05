@@ -10,7 +10,7 @@ import { HARP, Segulharpa, STRINGS } from './harp.js';
 import { Fields } from './fields.js';
 import { Phrase, Dream } from './play.js';
 import { instrumentBlock } from './instrument.js';
-import { Slits } from './slits.js';
+import { Drop } from './drop.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -23,7 +23,7 @@ const page = $('#page');
 async function boot() {
   fields = window.FIELDS = new Fields($("#fields"));
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
-  nav = window.SLITS = new Slits($('#slits'), {
+  nav = window.DROP = new Drop($('#drop'), {
     energy: o => HARP.glow[SITE?.pages.find(p => p.slug === o.slug)?.string ?? 0] || 0,
     onEnter: o => { viaPortal = true; location.hash = o.slug; },
     onHover: (o, prev) => {
@@ -129,7 +129,7 @@ function wireFeed() {
   page.querySelectorAll('figure img').forEach(i => feedObs.observe(i));
 }
 
-/* ── the strings: every page in the menu is a slit onto its picture ── */
+/* ── the menu: every page is a string under the home link ── */
 function drawOrbs() {
   if (!nav?.ok) return;
   const items = (SITE.site.menu || []).filter(m => m.label && !m.hidden && !/^(https?:|mailto:)/.test(m.to))
@@ -171,12 +171,7 @@ function drawMenu() {
     }
     L.append(a);
   }
-  $('#dot').onclick = () => {
-    if (matchMedia('(max-width: 760px)').matches) {
-      const open = $('#menu').classList.toggle('open');
-      $('#dot').setAttribute('aria-expanded', open);
-    } else location.hash = '';
-  };
+  $('#dot').onclick = () => { location.hash = ''; };
 }
 function wireMenu() {
   $('#links').addEventListener('click', e => { if (e.target.closest('a')) $('#menu').classList.remove('open'); });
@@ -733,7 +728,7 @@ function wireKeys() {
   const down = new Map();
   addEventListener('keydown', async e => {
     if (!SITE.site.keys || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     const s = KEYROWS.indexOf(e.key.toLowerCase()); if (s < 0) return;
     Dream.human();
     if (!HARP.on) await soundOn();

@@ -148,3 +148,12 @@ The lens spheres are replaced by **strings** (`js/slits.js`).
 - On the home page, the five strings stand across the screen with the harp floating in front.
 - On other pages, they gather at the left edge (a row at the top on a phone).
 - On a touch screen at home, the first tap opens a string and the second goes through.
+
+## Round 6 — the menu drops down
+
+The strings are replaced by a **dropdown** (`js/drop.js`) under the home dot in the top-left corner.
+- The icon is three thin strings. Clicking it turns them into an × and the pages unfurl beneath it, one after another, as horizontal bands that look through to each page's picture.
+- Pointing at a band opens it and names the page with its blurb. Choosing it sweeps the band sideways across the whole width, then opens it to full screen, and the page arrives behind it.
+- The menu closes when a page is chosen, on a click outside it and on Esc. It is the same on every page.
+- On a phone the bands are taller and always show their names, so one tap goes through.
+- The Twitter and Instagram links now sit in the top-right corner on every page.
