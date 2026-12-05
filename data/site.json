@@ -421,7 +421,8 @@
       {
        "year": "2025",
        "title": "AUGA",
-       "note": "ROR — with Gyða Valtýsdóttir · Sono Luminus"
+       "note": "ROR — with Gyða Valtýsdóttir · Sono Luminus",
+       "link": "#auga"
       },
       {
        "year": "2017",
@@ -432,12 +433,14 @@
       {
        "year": "2013",
        "title": "White Mountain",
-       "note": "Western Vinyl"
+       "note": "Western Vinyl",
+       "link": "#white-mountain"
       },
       {
        "year": "2008",
        "title": "Sweaty Psalms",
-       "note": "as Klive"
+       "note": "as Klive",
+       "link": "#sweaty-psalms"
       }
      ]
     },
@@ -456,27 +459,32 @@
       {
        "year": "2017",
        "title": "Arborescence",
-       "note": "microtonal string orchestra · commissioned by Daníel Bjarnason · Iceland Symphony Orchestra, Dark Music Days"
+       "note": "microtonal string orchestra · commissioned by Daníel Bjarnason · Iceland Symphony Orchestra, Dark Music Days",
+       "link": "#arborescence-orchestra"
       },
       {
        "year": "2016",
        "title": "Weightlessness",
-       "note": "the Klais organ of Hallgrímskirkja, prepared so every pipe can be microtuned · Dark Music Days"
+       "note": "the Klais organ of Hallgrímskirkja, prepared so every pipe can be microtuned · Dark Music Days",
+       "link": "#weightlessness"
       },
       {
        "year": "2016",
        "title": "Innstirni",
-       "note": "solo piano · for Edda Erlendsdóttir · Dark Music Days"
+       "note": "solo piano · for Edda Erlendsdóttir · Dark Music Days",
+       "link": "#innstirni"
       },
       {
        "year": "2015",
        "title": "Interwoven",
-       "note": "38 independent string voices, woodwinds and percussion · commissioned by Ilan Volkov · Iceland Symphony Orchestra, Tectonics"
+       "note": "38 independent string voices, woodwinds and percussion · commissioned by Ilan Volkov · Iceland Symphony Orchestra, Tectonics",
+       "link": "#interwoven"
       },
       {
        "year": "2014",
        "title": "Þýð",
-       "note": "string trio · for Nordic Affect · The Museum of Water"
+       "note": "string trio · for Nordic Affect · The Museum of Water",
+       "link": "#thyd"
       }
      ]
     },
@@ -544,6 +552,402 @@
    },
    "typefeed": true,
    "fold": false
+  },
+  {
+   "slug": "auga",
+   "title": "AUGA",
+   "layout": "column",
+   "string": 1,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "AUGA",
+    "sub": "2025 · ROR — with Gyða Valtýsd",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "record · 2025",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**AUGA**"
+    },
+    {
+     "type": "small",
+     "text": "2025 · RECORD"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "ROR — with Gyða Valtýsdóttir\n\nSono Luminus"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "white-mountain",
+   "title": "White Mountain",
+   "layout": "column",
+   "string": 2,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "White Mountain",
+    "sub": "2013 · Western Vinyl",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "record · 2013",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**White Mountain**"
+    },
+    {
+     "type": "small",
+     "text": "2013 · RECORD"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "Western Vinyl"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "sweaty-psalms",
+   "title": "Sweaty Psalms",
+   "layout": "column",
+   "string": 4,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Sweaty Psalms",
+    "sub": "2008 · as Klive",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "record · 2008",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Sweaty Psalms**"
+    },
+    {
+     "type": "small",
+     "text": "2008 · RECORD"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "As Klive"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "arborescence-orchestra",
+   "title": "Arborescence (orchestra)",
+   "layout": "column",
+   "string": 5,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Arborescence",
+    "sub": "2017 · microtonal string orche",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "composition · 2017",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Arborescence**"
+    },
+    {
+     "type": "small",
+     "text": "2017 · COMPOSITION"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "Microtonal string orchestra\n\nCommissioned by Daníel Bjarnason\n\nIceland Symphony Orchestra, Dark Music Days"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "weightlessness",
+   "title": "Weightlessness",
+   "layout": "column",
+   "string": 7,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Weightlessness",
+    "sub": "2016 · the Klais organ of Hall",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "composition · 2016",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Weightlessness**"
+    },
+    {
+     "type": "small",
+     "text": "2016 · COMPOSITION"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "The Klais organ of Hallgrímskirkja, prepared so every pipe can be microtuned\n\nDark Music Days"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "innstirni",
+   "title": "Innstirni",
+   "layout": "column",
+   "string": 8,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Innstirni",
+    "sub": "2016 · solo piano · for Edda E",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "composition · 2016",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Innstirni**"
+    },
+    {
+     "type": "small",
+     "text": "2016 · COMPOSITION"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "Solo piano\n\nFor Edda Erlendsdóttir\n\nDark Music Days"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "interwoven",
+   "title": "Interwoven",
+   "layout": "column",
+   "string": 9,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Interwoven",
+    "sub": "2015 · 38 independent string v",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "composition · 2015",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Interwoven**"
+    },
+    {
+     "type": "small",
+     "text": "2015 · COMPOSITION"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "38 independent string voices, woodwinds and percussion\n\nCommissioned by Ilan Volkov\n\nIceland Symphony Orchestra, Tectonics"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ]
+  },
+  {
+   "slug": "thyd",
+   "title": "Þýð",
+   "layout": "column",
+   "string": 10,
+   "backdrop": {
+    "type": "kaleidoscope",
+    "text": "Þýð",
+    "sub": "2014 · string trio · for Nordi",
+    "params": {
+     "slices": 7,
+     "zoom": 150,
+     "rotationCenterX": 50,
+     "rotationCenterY": 50,
+     "rotationSpeed1": -2,
+     "rotationSpeed2": 4,
+     "baseRotation2": 0,
+     "listen": 0.3
+    }
+   },
+   "blurb": "composition · 2014",
+   "work": true,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "**Þýð**"
+    },
+    {
+     "type": "small",
+     "text": "2014 · COMPOSITION"
+    },
+    {
+     "type": "space",
+     "size": 2
+    },
+    {
+     "type": "text",
+     "text": "String trio\n\nFor Nordic Affect\n\nThe Museum of Water"
+    },
+    {
+     "type": "space",
+     "size": 3
+    },
+    {
+     "type": "small",
+     "text": "[← works](#works)"
+    }
+   ],
+   "aliases": [
+    "Þýð",
+    "thyd"
+   ]
   },
   {
    "slug": "resonance",

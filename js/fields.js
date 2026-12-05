@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261205142708';
+import { HARP, STRINGS } from './harp.js?v=20261205145124';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -75,11 +75,24 @@ export const BACKDROPS = {
 uniform float slices, zoom, baseRotation1, rotationSpeed1, baseRotation2, rotationSpeed2,
   rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, mouseAmount, listen;
 uniform vec2 u_kmouse;
+uniform sampler2D u_tex3; uniform vec2 u_tex3Res; uniform float u_swap;   // the name giving way
 vec3 kpic(sampler2D t, vec2 uv, vec2 R){
   vec2 zm = vec2(1.5/(zoom/100.) * (R.y/max(1.,R.x)), 1.5/(zoom/100.));
   vec2 q = uv*zm + u_kmouse*mouseAmount/100.*hasMouseInteraction;
   vec2 w = vec2(q.x, -q.y);                         // our pictures are stored upside down
   return textureGrad(t, fract(w), dFdx(w), dFdy(w)).rgb;
+}
+// the mirror map; twist turns the wedges, rs scales the reach (for the swap)
+vec2 kuv(vec2 position, float twist, float rs){
+  float radius = length(position)*rs;
+  float sliceAngle = 2.*PI/(2.*max(1., floor(slices)));
+  float angle = atan(position.y, position.x) + radians(baseRotation1) + twist;
+  float slice = mod(angle + u_time*rotationSpeed1/1e4*50., sliceAngle*2.);
+  if (mirrorSlices*slice > sliceAngle) slice = 2.*sliceAngle - slice;
+  float rot2 = radians(baseRotation2) + u_time*rotationSpeed2/1e4*50.;
+  vec2 rv = vec2(sin(rot2), cos(rot2));
+  vec2 pos = vec2(cos(slice), sin(slice))*radius + vec2(rotationCenterX, rotationCenterY)/100.;
+  return vec2(pos.x*rv.y + pos.y*rv.x, pos.y*rv.y - pos.x*rv.x);
 }
 void main(){
   vec2 aspect = vec2(u_res.x/u_res.y, 1.);
@@ -87,14 +100,22 @@ void main(){
   float radius = length(position);
   float sliceAngle = 2.*PI/(2.*max(1., floor(slices)));
   float angle = atan(position.y, position.x) + radians(baseRotation1);
-  float slice = mod(angle + u_time*rotationSpeed1/1e4*50., sliceAngle*2.);
-  if (mirrorSlices*slice > sliceAngle) slice = 2.*sliceAngle - slice;
-  float rot2 = radians(baseRotation2) + u_time*rotationSpeed2/1e4*50.;
-  vec2 rv = vec2(sin(rot2), cos(rot2));
-  vec2 pos = vec2(cos(slice), sin(slice))*radius + vec2(rotationCenterX, rotationCenterY)/100.;
-  vec2 uv = vec2(pos.x*rv.y + pos.y*rv.x, pos.y*rv.y - pos.x*rv.x);
-  vec3 col = kpic(u_tex, uv, u_texRes);
-  if (u_mix > 0.) col = mix(col, kpic(u_tex2, uv, u_tex2Res), u_mix);
+  vec3 col = kpic(u_tex, kuv(position, 0., 1.), u_texRes);
+  if (u_mix > 0.) {
+    // SWAP: one name gives way to the next without the picture coming back.
+    // The new name opens from the centre, unwinding as it grows; the old one
+    // turns the other way and spreads out past the edge; a thin light rides
+    // the seam between them.
+    float e = u_swap;
+    vec3 tc = kpic(u_tex2, kuv(position, (1.-e)*-.6, mix(1.7, 1., e)), u_tex2Res);
+    if (e < 1.) {
+      vec3 oc = kpic(u_tex3, kuv(position, e*.6, 1. - e*.45), u_tex3Res);
+      float front = e*2.6;
+      tc = mix(oc, tc, smoothstep(front, front - .45, radius));
+      tc += vec3(.88,.94,1.)*.22*exp(-pow((radius - front + .2)/.07, 2.))*sin(e*PI);
+    }
+    col = mix(col, tc, u_mix);
+  }
   // the harp, if it rings, lights its wedges
   float k = floor((angle + u_time*rotationSpeed1/1e4*50.)/sliceAngle);
   int si = int(mod(mod(k, 25.) + 25., 25.));
@@ -615,7 +636,14 @@ export class Fields {
     const tex = typeof src === 'string' ? await this._tex(src) : src;
     if (this._pv !== src || !tex) return;
     if (this.tex2 !== tex && this.mix > 0.05) { this.mix = 0; }
-    this.tex2 = tex; this.mixT = 1; this.mixMs = ms;
+    this.tex2 = tex; this.mixT = 1; this.mixMs = ms; this.tex3 = null;
+  }
+  /** One name gives way to the next: if a name is showing, the new one opens
+      out of the centre over it (kaleidoscope); otherwise it is poured in. */
+  swapText(tex, ms = 1100) {
+    this._pv = tex;
+    if (!(this.tex2?.type && this.mixT === 1 && this.mix > 0.25 && this.type === 'kaleidoscope')) return this.preview(tex, 260);
+    this.tex3 = this.tex2; this.tex2 = tex; this.swapT0 = performance.now(); this.swapMs = ms;
   }
   /** Draw words into a texture so they can be seen through the mirrors. */
   typeTexture(main, sub = '', opts = {}) {
@@ -624,7 +652,7 @@ export class Fields {
     const g = c.getContext('2d');
     g.fillStyle = opts.ground || '#000'; g.fillRect(0, 0, S, S);
     if (opts.image) { g.globalAlpha = 0.45; g.drawImage(opts.image, 0, 0, S, S); g.globalAlpha = 1; }
-    g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+    g.fillStyle = opts.ink || '#fff'; g.textBaseline = 'alphabetic';
     const words = String(main).toUpperCase().split(/\s+/);
     let size = 230; g.font = `700 ${size}px Karla, sans-serif`;
     const widest = Math.max(...words.map(w => g.measureText(w).width));
@@ -632,7 +660,10 @@ export class Fields {
     words.forEach((w, i) => g.fillText(w, S * 0.05, S * 0.18 + (i + 1) * size * 0.86));
     if (sub) { g.font = `400 54px "Space Mono", monospace`; g.fillText(String(sub), S * 0.05, S * 0.12); }
     const gl = this.gl;
-    const t = this._typeTex = this._typeTex || gl.createTexture();
+    // two slots for names passing each other, plus one for a page's own ground
+    this._tt = this._tt || {};
+    const slot = opts.slot || (this.tex2?.slot === 'a' ? 'b' : 'a');
+    const t = this._tt[slot] = this._tt[slot] || gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -642,7 +673,7 @@ export class Fields {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
     // a fresh object each time so preview() sees a change
-    return { t, w: S, h: S, id: Math.random() };
+    return { t, w: S, h: S, id: Math.random(), type: true, slot };
   }
 
   _sh(type, src) {
@@ -697,10 +728,11 @@ export class Fields {
     // shatter, a new shape for the magnet ring (field), or nothing (sand)
     this.fx = bd.click || { cymatics: 'none', field: 'shape', parallax: 'shatter' }[bd.type] || 'singularity';
     this.bgColor = bd.color || '#05060a';
-    const img = bd.image || '';
+    const img = bd.text ? 'text:' + bd.text + '|' + (bd.sub || '') : bd.image || '';
     if (img !== this._img) {
       this._img = img;
-      this.tex = img ? await this._tex(img) : null;
+      this.tex = bd.text ? this.typeTexture(bd.text, bd.sub || '', { slot: 'page', ink: bd.ink || '#9aa3ad' })
+        : img ? await this._tex(img) : null;
     }
     return err;
   }
@@ -908,6 +940,18 @@ export class Fields {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
     L.u_tex2Res && gl.uniform2f(L.u_tex2Res, t2.w, t2.h);
     u1('u_mix', this.tex2 ? this.mix : 0);
+    if (L.u_swap) {
+      let e = 1;
+      if (this.tex3) {
+        const x = Math.min(1, (performance.now() - this.swapT0) / this.swapMs);
+        e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        if (x >= 1) this.tex3 = null;
+      }
+      const t3 = this.tex3 || this.blank;
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t3.t); L.u_tex3 && gl.uniform1i(L.u_tex3, 4);
+      L.u_tex3Res && gl.uniform2f(L.u_tex3Res, t3.w, t3.h);
+      u1('u_swap', e);
+    }
     gl.activeTexture(gl.TEXTURE0);
     const spec = (BACKDROPS[this.type] || {}).params || {};
     for (const [k, s] of Object.entries(spec)) {

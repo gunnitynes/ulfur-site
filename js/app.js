@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205142708';
-import { Fields } from './fields.js?v=20261205142708';
-import { Phrase, Dream } from './play.js?v=20261205142708';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205142708';
-import { Drop } from './drop.js?v=20261205142708';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205145124';
+import { Fields } from './fields.js?v=20261205145124';
+import { Phrase, Dream } from './play.js?v=20261205145124';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205145124';
+import { Drop } from './drop.js?v=20261205145124';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -80,7 +80,7 @@ async function route(first = false, keepScroll = false) {
   if (!first && changed) {
     page.classList.add('out');
     if (portal) await wait(60);
-    else if (wasLens && fields.ok) {
+    else if (wasLens && fields.ok && !next.backdrop?.text) {
       // UNFOLD: the mirrors open out to a single pane while the next picture pours in
       if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
       fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
@@ -90,9 +90,14 @@ async function route(first = false, keepScroll = false) {
   PAGE = next;
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
   if (changed && !first && !wasLens && !portal) { $('#fields').classList.add('out'); await wait(380); }
-  fields.cur = {}; fields.tw = {}; fields.preview(null, 10); fields.mix = 0;
+  // from a name in the mirrors to that work's own page: the name stays, and
+  // the bright hovered copy settles into the page's quieter one
+  const carry = !first && PAGE.backdrop?.text && fields.tex2?.type && fields.mix > 0.2;
+  fields.cur = {}; fields.tw = {};
+  if (!carry) { fields.preview(null, 10); fields.mix = 0; }
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
-  if (fields.type === 'kaleidoscope' && changed && !first && PAGE.fold !== false) {
+  if (carry) fields.preview(null, 1600);
+  if (fields.type === 'kaleidoscope' && changed && !first && PAGE.fold !== false && !PAGE.backdrop?.text) {
     // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors.
     // Through the dropdown it folds slower, out of the picture that is fading away.
     fields.cur.slices = 1; fields.cur.zoom = 90;
@@ -191,6 +196,9 @@ function drawPin() {
     pin.append(a);
   }
 }
+
+/* the small line written above a name in the mirrors */
+const typeSub = it => [it.year, it.note].filter(Boolean).join(' · ').replace(/<[^>]+>|\*/g, '').slice(0, 30);
 
 /* ── blocks ───────────────────────────────────────────────────────── */
 function mk(b, i) {
@@ -533,6 +541,7 @@ const BLOCKS = {
   embed: b => embed(b),
   list: b => {
     const ul = el('ul', 'list ' + (b.style || 'works'));
+    ul.addEventListener('pointerleave', () => { if (PAGE.typefeed) fields.preview(null, 900); });
     (b.items || []).forEach((it, k) => {
       if (it.hidden && !PREVIEW) return;
       const li = el('li');
@@ -540,15 +549,19 @@ const BLOCKS = {
       li.dataset.s = ((s % STRINGS) + STRINGS) % STRINGS;
       const y = html('span', 'y', b.style === 'tracks' ? String(k + 1).padStart(2, '0') : esc(it.year || ''));
       const t = html('span', 't', esc(it.title || ''));
-      const body = it.link ? Object.assign(el('a'), { href: it.link, target: /^https?:/.test(it.link) ? '_blank' : '' }) : el('span');
+      // a link to one of the site's own pages only shows while that page is switched on
+      const own = /^#/.test(it.link || '') && SITE.pages.find(p => p.slug === it.link.slice(1));
+      const live = it.link && (!own || !own.hidden || PREVIEW);
+      const body = live ? Object.assign(el('a'), { href: it.link, target: /^https?:/.test(it.link) ? '_blank' : '' }) : el('span');
       body.append(t);
       if (it.note) body.append(html('div', 'n', md(it.note)));
       li.append(y, body);
       li.addEventListener('pointerenter', () => {
-        if (PAGE.typefeed && fields.ok) fields.preview(fields.typeTexture(it.title || '', [it.year, it.note].filter(Boolean).join(' · ').replace(/<[^>]+>|\*/g, '').slice(0, 30)), 260);
+        // within a list one name gives way to the next; the picture only
+        // comes back when you leave the list (between RECORDS and COMPOSITIONS)
+        if (PAGE.typefeed && fields.ok) fields.swapText(fields.typeTexture(it.title || '', typeSub(it)));
         HARP.on && HARP.strike(+li.dataset.s, 0.14);
       });
-      li.addEventListener('pointerleave', () => { if (PAGE.typefeed) fields.preview(null, 900); });
       ul.append(li);
     });
     return ul;

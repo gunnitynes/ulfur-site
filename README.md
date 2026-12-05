@@ -175,3 +175,10 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - **Play** sits on the quarry photograph (images/quarry.jpg), scaled so the disc is large and centred. The playable instrument lies exactly over the photographed disc: its face *is* the photo (`images/segulharpa-face.jpg`, cut from quarry.jpg), and its 25 sensors are the photo's 15 copper and 10 silver dots (`FACE` / `DISC` in js/instrument.js). Light is drawn on top: a sounding dot glows, a held one gets a ring and a tick per harmonic, and x-ray shows the strings. The big copper dot in the middle is not a sensor; the teardrop is the brake.
 - **Resonance is now the second tab on Play.** The photo sinks back, the sand gathers on a plate centred on the disc, and the three sources and the slider appear. The Resonance page is hidden and off the menu; old `#resonance` links open Play on that tab. Its texts moved to the Play page (a `small` block mentioning outside sound or the microphone shows on the resonance tab).
 - **Segulharpa / Arborescence panes** are centred and wider, with centred text and no numbers. A short line (like "play it") is a round button.
+
+## Round 10 — works pages
+- **Works hover:** inside one list, one name gives way to the next (`fields.swapText`). The new name opens out of the centre, unwinding, while the old one turns away. The picture only comes back when the pointer leaves the list, for example on the RECORDS → COMPOSITIONS heading.
+- **One page per work** (`"work": true`): auga, white-mountain, sweaty-psalms, arborescence-orchestra, weightlessness, innstirni, interwoven, thyd.
+  - Their ground is a kaleidoscope of their own name (`backdrop.text` / `backdrop.sub`). Coming from a hovered name, the page arrives without the unfold/fold.
+  - In the studio each page has an **ON / OFF** switch at the top. A Works row only links to a page that is ON.
+  - Renaming a page's address also updates list links that point to it.

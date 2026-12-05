@@ -121,3 +121,7 @@ dialog code, .help code { font: 11px 'Space Mono'; background: var(--s2); paddin
   #previewCol { grid-column: 1 / -1; height: 70vh; }
   #shell { height: auto; }
 }
+
+/* page on / off */
+button.onoff { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 4px 0 14px; font-size: 12px; opacity: .75; }
+button.onoff.on { border-color: var(--acc); color: var(--acc); opacity: 1; }

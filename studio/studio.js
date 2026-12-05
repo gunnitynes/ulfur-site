@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261205142708';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261205142708';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261205145124';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261205145124';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -210,6 +210,15 @@ function renderEditor() {
 function pageEditor(ed) {
   const pg = DRAFT.pages[UI.page]; if (!pg) return;
   ed.append(h('h2', {}, UI.page === 0 ? 'Front page' : esc(pg.title), h('small', {}, '#' + pg.slug)));
+  if (UI.page !== 0) {
+    // on / off: an off page disappears from the site, and any list row that
+    // points to it (e.g. on Works) simply stops being a link
+    const on = !pg.hidden;
+    const sw = h('button', { class: 'onoff' + (on ? ' on' : ''), title: on ? 'Switch this page off' : 'Switch this page on' },
+      on ? '● page is ON — visitors can open it' : '○ page is OFF — only you can see it here');
+    sw.onclick = () => { if (pg.hidden) delete pg.hidden; else pg.hidden = true; changed('site', { rerender: true }); renderAll(); };
+    ed.append(sw);
+  }
   const tabs = h('div', { class: 'tabs' });
   [['blocks', 'Content'], ['field', 'Field (backdrop)'], ['page', 'Page']].forEach(([k, l]) => {
     const b = h('button', { class: UI.tab === k ? 'on' : '' }, l); b.onclick = () => { UI.tab = k; renderEditor(); }; tabs.append(b);
@@ -355,7 +364,11 @@ function fieldTab(ed, pg) {
   ed.append(h('label', { class: 'k' }, 'Kind of field'), sel);
   ed.append(h('p', { class: 'hint' }, 'Every field listens to the harp: string energies and loudness reach the shader, so what visitors play changes what they see.'));
 
-  if (bd.type !== 'none') {
+  if (bd.type === 'kaleidoscope') {
+    ed.append(field(bd, 'text', 'text', 'Words in the mirrors instead of a picture (leave empty to use the picture)', () => { if (!bd.text) delete bd.text; changed('backdrop'); }));
+    if (bd.text) ed.append(field(bd, 'sub', 'text', 'Small line above the words', () => changed('backdrop')));
+  }
+  if (bd.type !== 'none' && !bd.text) {
     ed.append(h('label', { class: 'k' }, 'Picture it uses'));
     const row = h('div', { class: 'row' });
     const cur = h('div', { class: 'thumbs' });
@@ -441,6 +454,7 @@ function pageTab(ed, pg) {
       const old = pg.slug, nu = slugify(e.target.value) || old;
       pg.slug = nu; e.target.value = nu;
       DRAFT.site.menu.forEach(m => { if (m.to === old) m.to = nu; });
+      DRAFT.pages.forEach(q => (q.blocks || []).forEach(b => (b.items || []).forEach(it => { if (it.link === '#' + old) it.link = '#' + nu; })));
       if (old !== nu) (pg.aliases = pg.aliases || []).push(old);
       changed('site', { rerender: true });
     };
