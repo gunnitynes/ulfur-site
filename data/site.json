@@ -84,13 +84,10 @@
    },
    "blocks": [
     {
-     "type": "lens"
-    },
-    {
      "type": "float",
      "src": "images/floating-segulharpa.gif",
      "alt": "The Segulharpa, floating",
-     "size": 40,
+     "size": 36,
      "playable": false
     }
    ]
@@ -98,7 +95,7 @@
   {
    "slug": "information",
    "title": "Information",
-   "layout": "column",
+   "layout": "manifesto",
    "string": 6,
    "backdrop": {
     "type": "parallax",
@@ -168,7 +165,7 @@
    "slug": "segulharpa",
    "title": "Magnetic Harp / Segulharpa",
    "menuTitle": "Segulharpa",
-   "layout": "column",
+   "layout": "orbit",
    "string": 12,
    "aliases": [
     "Magnetic-Harp-Segulharpa"
@@ -298,7 +295,7 @@
   {
    "slug": "arborescence",
    "title": "Arborescence",
-   "layout": "column",
+   "layout": "orbit",
    "string": 17,
    "aliases": [
     "Arborescence"
@@ -551,7 +548,7 @@
   {
    "slug": "resonance",
    "title": "Resonance",
-   "layout": "column",
+   "layout": "sand",
    "string": 24,
    "backdrop": {
     "type": "cymatics",

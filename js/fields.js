@@ -464,10 +464,39 @@ void main(){
 const GLASS_FS = `#version 300 es
 precision highp float; out vec4 o;
 uniform sampler2D u_scene; uniform vec2 u_res; uniform vec4 u_slit; uniform float u_blur, u_dark, u_amt, u_dpr;
+uniform vec4 u_b[6]; uniform int u_nb;
+const float TAU = 6.2831853;
+/* a SINGULARITY: where you click, the picture is folded into a kaleidoscope
+   that spins out from that point on a chromatic shock front, then heals. */
+vec2 burst(vec2 p, vec4 b, inout float ring, inout float glow){
+  vec2 c = b.xy; float age = b.z, seed = b.w;
+  vec2 v = p - c; float r = length(v);
+  float Rmax = length(u_res) * (.55 + .35*fract(seed*7.13));
+  float R = Rmax * (1. - exp(-age*2.4));              // the front races out, then slows
+  float life = exp(-age*1.15) * smoothstep(0., .05, age);
+  float w = (40. + 160.*age) * u_dpr;
+  float inside = smoothstep(R + w, R - w, r) * life;
+  float N = 3. + floor(fract(seed*3.71)*7.);          // 3…9 mirrors
+  float seg = TAU / (2.*N);
+  float a = atan(v.y, v.x) + (1. - r/max(R,1.)) * life * (2.5 + 4.*fract(seed*1.9)) * (fract(seed*5.3) > .5 ? 1. : -1.);
+  a = mod(a, 2.*seg); a = abs(a - seg);
+  float rr = r * (1. - .35*inside) + sin(r*.035/u_dpr - age*14.)*18.*u_dpr*inside;
+  vec2 folded = c + vec2(cos(a), sin(a)) * rr;
+  float front = exp(-pow((r - R)/(w*.5), 2.)) * life;
+  ring += front;
+  glow += inside * .12 + front * .35;
+  vec2 q = mix(p, folded, inside);
+  return q + normalize(v + 1e-4) * front * 46. * u_dpr;  // the shock pushes the picture outward
+}
 void main(){
-  vec2 uv = gl_FragCoord.xy/u_res;
+  vec2 p = gl_FragCoord.xy; float ring = 0., glow = 0.;
+  for (int i = 0; i < 6; i++) { if (i >= u_nb) break; p = burst(p, u_b[i], ring, glow); }
+  vec2 uv = p/u_res;
+  uv = abs(mod(uv + 1., 2.) - 1.);                    // mirror at the screen's edge, never smear
   float x = gl_FragCoord.x, x0 = u_slit.x, x1 = u_slit.y, B = u_slit.z;
-  vec3 col = texture(u_scene, uv).rgb;
+  vec2 ca = (gl_FragCoord.xy/u_res - .5) * ring * .035;
+  vec3 col = vec3(texture(u_scene, uv + ca).r, texture(u_scene, uv).g, texture(u_scene, uv - ca).b);
+  col += glow * col + ring * vec3(.25, .32, .4) * .5;
   float inside = smoothstep(x0-1., x0+1., x) * (1. - smoothstep(x1-1., x1+1., x));
   if (inside > 0. && u_amt > 0.){
     float d = min(x - x0, x1 - x);                    // distance into the glass
@@ -535,7 +564,7 @@ export class Fields {
     addEventListener('pointerdown', e => {
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
-      if (this.type === 'ripple') this.drop(p[0], p[1], 1, 0.035);
+      if (this.type !== 'cymatics' && !e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,.orbhit')) this.burst(e.clientX, e.clientY);
     });
     const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -745,6 +774,12 @@ export class Fields {
     this._lastTrail = now;
     this.drop(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 0.12 + s * 0.25, 0.012);
   }
+  /** A singularity at (x, y) css px. */
+  burst(x, y) {
+    this.bursts = (this.bursts || []).filter(b => performance.now() - b.t0 < 4200);
+    if (this.bursts.length >= 6) this.bursts.shift();
+    this.bursts.push({ x, y, t0: performance.now(), seed: Math.random() });
+  }
   /** A drop in the liquid at (x, y) 0…1, y up. */
   drop(x, y, amt = 1, r = 0.02) { if (this.newDrops.length < 8) this.newDrops.push([x, y, r, amt]); }
 
@@ -794,7 +829,8 @@ export class Fields {
     this.prev.set(g);
 
     // with a reading strip, draw the field off-screen first, then lay the glass on it
-    const glass = this.slit && this.glassAmt > 0.001 && this._sceneTarget(w, h);
+    this.bursts = (this.bursts || []).filter(b => now - b.t0 < 4200);
+    const glass = ((this.slit && this.glassAmt > 0.001) || this.bursts.length) && this._sceneTarget(w, h);
     this.outFB = glass ? this.scene.fb : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.outFB);
     gl.viewport(0, 0, w, h);
@@ -855,10 +891,13 @@ export class Fields {
     gl.useProgram(P.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.scene.t); gl.uniform1i(P.loc.u_scene, 0);
     gl.uniform2f(P.loc.u_res, w, h);
-    gl.uniform4f(P.loc.u_slit, sl.x0 * dpr, sl.x1 * dpr, (sl.bevel ?? 26) * dpr, 0);
-    gl.uniform1f(P.loc.u_blur, (sl.blur ?? 4.2) + Math.log2(dpr));
-    gl.uniform1f(P.loc.u_dark, sl.dark ?? 0.42);
-    gl.uniform1f(P.loc.u_amt, this.glassAmt);
+    gl.uniform4f(P.loc.u_slit, (sl?.x0 ?? -9) * dpr, (sl?.x1 ?? -9) * dpr, (sl?.bevel ?? 26) * dpr, 0);
+    gl.uniform1f(P.loc.u_blur, (sl?.blur ?? 4.2) + Math.log2(dpr));
+    gl.uniform1f(P.loc.u_dark, sl?.dark ?? 0.42);
+    gl.uniform1f(P.loc.u_amt, this.slit ? this.glassAmt : 0);
+    const bb = new Float32Array(24), H = this.canvas.height;
+    this.bursts.forEach((b, i) => bb.set([b.x * dpr, H - b.y * dpr, (performance.now() - b.t0) / 1000, b.seed], i * 4));
+    gl.uniform4fv(P.loc.u_b, bb); gl.uniform1i(P.loc.u_nb, this.bursts.length);
     gl.uniform1f(P.loc.u_dpr, dpr);
     this._quad();
   }

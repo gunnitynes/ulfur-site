@@ -125,3 +125,17 @@ studio/              the editor
 - **Transitions fold.** Leaving a kaleidoscope unfolds it to one slice, and arriving folds it back.
 - A hardware readout sits in the corner (page, number, live field state).
 - Play is no longer on the menu. It is still there at `#play` and from "◦ play it" on the Segulharpa page. Dream is off by default.
+
+## Round 4 — lenses, not words
+
+- **Navigation is lenses** (`js/orbs.js`). Each menu page is a small glass sphere holding its picture, folded into its own `lens.slices` mirrors. The page's name and `blurb` appear only when you come close.
+  - On the home page, the lenses orbit the floating harp on a tilted ring, pulled by the cursor.
+  - On other pages, they dock on the left.
+  - Clicking a lens swells it into a portal and the page arrives on the other side. On a phone, the first tap names the lens and the second tap enters.
+- **Clicking the field makes a singularity**, done in the composite shader in `fields.js`. The picture folds into a 3–9-mirror kaleidoscope that twists out from the click on a chromatic shock front, then heals. It is not used on the sand.
+- **The corner readout is gone**, and so is the ring of words.
+- **New page layouts:**
+  - `orbit` (Segulharpa, Arborescence): a screen-sized title, then text carried in glass lenses. Text wraps inside the circle using `shape-outside`, and each lens is sized to fit its text. Pictures and lenses drift at different depths as you scroll.
+  - `manifesto` (Information): a vertical outlined title, giant words that lean away from the cursor like iron filings, and hollow names that fill in as the cursor nears. The picture sits in a tall capsule.
+  - `sand` (Resonance): a giant word over the full sand plate, 25 strings standing over it that light up with the harp, and a console of three lenses plus a glowing string slider.
+- Works, the kaleidoscopes and the sand are unchanged.

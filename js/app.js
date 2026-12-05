@@ -10,17 +10,27 @@ import { HARP, Segulharpa, STRINGS } from './harp.js';
 import { Fields } from './fields.js';
 import { Phrase, Dream } from './play.js';
 import { instrumentBlock } from './instrument.js';
+import { Orbs } from './orbs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const KEYROWS = 'zxcvbnmasdfghjklqwertyuio'; // 25 keys, low → high
-let SITE = null, PAGE = null, fields = null, rings = [], instruments = [], rafOn = false;
+let SITE = null, PAGE = null, fields = null, orbs = null, rings = [], instruments = [], rafOn = false, viaPortal = false;
+let magnets = [], drifts = [], strings = null;
 const page = $('#page');
 
 /* ── boot ─────────────────────────────────────────────────────────── */
 async function boot() {
   fields = window.FIELDS = new Fields($("#fields"));
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
+  orbs = window.ORBS = new Orbs($('#orbs'), {
+    onEnter: o => { viaPortal = true; location.hash = o.slug; },
+    onHover: (o, prev) => {
+      const pg = x => x && SITE.pages.find(p => p.slug === x.slug);
+      if (prev && !o) previewPage(pg(prev), false);
+      if (o) { previewPage(pg(o), true); HARP.on && HARP.strike(pg(o)?.string ?? 0, 0.18); }
+    },
+  });
   if (PREVIEW) document.body.classList.add('preview');
   try {
     SITE = await (await fetch('data/site.json', { cache: PREVIEW ? 'no-store' : 'default' })).json();
@@ -62,9 +72,11 @@ async function route(first = false, keepScroll = false) {
   let next = SITE.pages.find(p => p.slug === slug && (!p.hidden || PREVIEW)) || SITE.pages[0];
   const changed = next !== PAGE;
   const wasLens = fields.type === 'kaleidoscope';
+  const portal = viaPortal; viaPortal = false;
   if (!first && changed) {
     page.classList.add('out');
-    if (wasLens && fields.ok) {
+    if (portal) await wait(60);
+    else if (wasLens && fields.ok) {
       // UNFOLD: the mirrors open out to a single pane while the next picture pours in
       if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
       fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
@@ -73,10 +85,10 @@ async function route(first = false, keepScroll = false) {
   }
   PAGE = next;
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
-  if (changed && !first && !wasLens) { $('#fields').classList.add('out'); await wait(380); }
+  if (changed && !first && !wasLens && !portal) { $('#fields').classList.add('out'); await wait(380); }
   fields.cur = {}; fields.tw = {}; fields.preview(null, 10); fields.mix = 0;
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
-  if (fields.type === 'kaleidoscope' && changed && !first) {
+  if (fields.type === 'kaleidoscope' && changed && !first && !portal) {
     // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors
     fields.cur.slices = 1; fields.cur.zoom = 90;
     fields.tween('slices', null, 1300); fields.tween('zoom', null, 1300);
@@ -86,7 +98,7 @@ async function route(first = false, keepScroll = false) {
   $('#fields').classList.remove('out');
   page.classList.remove('out');
   if (!keepScroll && changed) scrollTo(0, 0);
-  drawMenu(); drawPin(); drawHud();
+  drawMenu(); drawPin(); drawOrbs();
   if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.35);
   if (HARP.on) HARP.setDrone(!!PAGE.drone && droneWanted());
 }
@@ -116,25 +128,16 @@ function wireFeed() {
   page.querySelectorAll('figure img').forEach(i => feedObs.observe(i));
 }
 
-/* ── the readout: a hardware screen in the corner ─────────────────── */
-function drawHud() {
-  const h = $('#hud'); if (!h) return;
-  const list = SITE.pages.filter(p => !p.hidden);
-  const i = list.indexOf(PAGE);
-  h.querySelector('.n').textContent = `${String(Math.max(0, i)).padStart(2, '0')} / ${String(list.length - 1).padStart(2, '0')}`;
-  h.querySelector('.t').textContent = PAGE.slug === 'index' ? 'ÚLFUR HANSSON' : (PAGE.menuTitle || PAGE.title).replace(/<[^>]+>/g, '').toUpperCase();
-}
-function hudTick() {
-  const h = $('#hud .c'); if (!h || !fields) return;
-  const f = fields, ty = f.type;
-  let txt = '';
-  if (ty === 'kaleidoscope') txt = `${Math.round(f.P('slices'))} × MIRROR   ${(f.kmouse[0] * .005).toFixed(3)} ${(f.kmouse[1] * .005).toFixed(3)}`;
-  else if (ty === 'ripple') txt = `MELT ${f.P('scaleX')}   FLOW ${((f.flowDir ?? -f.P('direction') * Math.PI / 180) * -180 / Math.PI % 360 + 360).toFixed(0) % 360}°`;
-  else if (ty === 'parallax') txt = `${Math.round(f.P('layers'))} LAYERS   ${f.move[0].toFixed(0)} ${f.move[1].toFixed(0)}`;
-  else if (ty === 'cymatics') txt = `${Math.round(f.P('grains'))}K GRAINS`;
-  else if (ty === 'field') txt = `25 MAGNETS`;
-  if (HARP.on) txt += `   ${'▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(HARP.level * 8))]}`;
-  if (txt !== h.textContent) h.textContent = txt;
+/* ── the lenses: every page in the menu is a small living kaleidoscope ── */
+function drawOrbs() {
+  if (!orbs?.ok) return;
+  const items = (SITE.site.menu || []).filter(m => m.label && !m.hidden && !/^(https?:|mailto:)/.test(m.to))
+    .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && (!x.p.hidden || PREVIEW))
+    .map(({ m, p }) => ({ slug: p.slug, label: m.label, blurb: p.blurb || '', image: p.lens?.image || p.backdrop?.image || 'images/quarry-texture.jpg', slices: p.lens?.slices ?? 6, here: p === PAGE }));
+  orbs.set(items);
+  orbs.setMode(PAGE.slug === 'index' ? 'home' : 'dock');
+  document.body.dataset.page = PAGE.slug;
+  document.body.dataset.layout = PAGE.layout || 'column';
 }
 
 /* hovering a way into a page shows that page through the mirrors */
@@ -180,40 +183,205 @@ function wireMenu() {
 
 function drawPin() {
   const pin = $('#pin'); pin.innerHTML = '';
-  if (!SITE.site.footer || PAGE.slug === 'index') return;
-  const list = SITE.pages.filter(p => !p.hidden);
-  const i = list.indexOf(PAGE), nx = list[(i + 1) % list.length];
-  const a = el('a'); a.href = '#'; a.textContent = 'Index';
-  const b = el('a'); b.href = '#' + (nx.slug === 'index' ? '' : nx.slug); b.textContent = 'Next →';
-  b.addEventListener('pointerenter', () => HARP.on && HARP.strike(nx.string ?? 0, 0.2));
-  pin.append(a, b);
+  for (const m of SITE.site.menu || []) {
+    if (!m.label || m.hidden || !/^(https?:|mailto:)/.test(m.to)) continue;
+    const a = el('a'); a.href = m.to; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.label;
+    pin.append(a);
+  }
 }
 
 /* ── blocks ───────────────────────────────────────────────────────── */
+function mk(b, i) {
+  if (b.hidden && !PREVIEW) return null;
+  const node = BLOCKS[b.type] ? BLOCKS[b.type](b, i) : null;
+  if (!node) return null;
+  node.classList.add('blk');
+  if (b.width && b.width !== 'full') node.classList.add(b.width);
+  if (b.align) node.classList.add(b.align);
+  if (b.hidden) { node.classList.add('hiddenblk'); node.dataset.note = b.note || ''; }
+  node.dataset.bi = i;
+  return node;
+}
 function render() {
-  rings = []; instruments = [];
+  rings = []; instruments = []; magnets = []; drifts = []; strings = null;
   page.innerHTML = '';
-  const wrap = el('div', PAGE.layout === 'stage' ? 'stage' : PAGE.layout === 'index' ? 'index' : 'column');
-  const grid = PAGE.layout === 'stage' ? wrap : el('div', 'grid');
-  if (grid !== wrap) wrap.append(grid);
-  (PAGE.blocks || []).forEach((b, i) => {
-    if (b.hidden && !PREVIEW) return;
-    const node = BLOCKS[b.type] ? BLOCKS[b.type](b, i) : null;
-    if (!node) return;
-    node.classList.add('blk');
-    if (b.width && b.width !== 'full') node.classList.add(b.width);
-    if (b.align) node.classList.add(b.align);
-    if (b.hidden) { node.classList.add('hiddenblk'); node.dataset.note = b.note || ''; }
-    node.dataset.bi = i;
-    grid.append(node);
-  });
-  page.append(wrap);
-  requestAnimationFrame(() => { placeGlass(); wireFeed(); });
+  const L = PAGE.layout || 'column';
+  if (LAYOUTS[L]) page.append(LAYOUTS[L](PAGE));
+  else {
+    const wrap = el('div', L === 'stage' ? 'stage' : L === 'index' ? 'index' : 'column');
+    const grid = L === 'stage' ? wrap : el('div', 'grid');
+    if (grid !== wrap) wrap.append(grid);
+    (PAGE.blocks || []).forEach((b, i) => { const n = mk(b, i); n && grid.append(n); });
+    page.append(wrap);
+  }
+  requestAnimationFrame(() => { placeGlass(); wireFeed(); measure(); });
+  document.fonts?.ready.then(() => requestAnimationFrame(measure));
   if (PREVIEW) page.querySelectorAll('[data-bi]').forEach(n => n.addEventListener('click', e => {
     if (e.target.closest('a,button,.face,.float,iframe')) return;
     parent.postMessage({ type: 'pick', index: +n.dataset.bi }, '*');
   }));
   startTick();
+}
+
+/* ════ the page layouts ════════════════════════════════════════════ */
+const LAYOUTS = {
+  /* ORBIT — a title as big as the screen, then text carried in glass
+     lenses and pictures, drifting at different depths as you scroll */
+  orbit(P) {
+    const wrap = el('div', 'orbit');
+    const all = (P.blocks || []).map((b, i) => [b, i]).filter(([b]) => !b.hidden || PREVIEW);
+    const hero = el('section', 'hero');
+    let k = 0;
+    if (all[0] && all[0][0].type === 'text') {
+      const t = mk(...all[0]); hero.append(t); k = 1;
+      hero.style.setProperty('--n', Math.max(6, (t.querySelector('b')?.textContent || t.textContent).trim().length));
+    }
+    if (all[k] && all[k][0].type === 'text' && (all[k][0].text || '').length < 140 && /\]\(/.test(all[k][0].text)) { const n = mk(...all[k]); n.classList.add('herolink'); hero.append(n); k++; }
+    hero.append(el('div', 'cue'));
+    wrap.append(hero);
+    const flow = el('div', 'flow');
+    let side = 0, n = 0;
+    for (const [b, i] of all.slice(k)) {
+      if (b.type === 'space' || b.type === 'bullets') continue;
+      let node = mk(b, i); if (!node) continue;
+      if (['text', 'small', 'mono'].includes(b.type)) { node = discOf(node, b.type); if (node.textContent.trim().length < 60) node.classList.add('mini'); }
+      else if (b.type === 'image') node.classList.add('pic');
+      else node.classList.add('wide');
+      const lone = node.classList.contains('wide');
+      node.classList.add(lone ? 'C' : side ? 'R' : 'L');
+      if (!lone) side ^= 1;
+      node.style.setProperty('--o', ((n * 37) % 9) + 'vw');
+      if (n && !lone && node.classList.contains('disc')) node.classList.add('rise');
+      drifts.push({ el: node, depth: lone ? 0 : [0.08, -0.06, 0.14, -0.1, 0.04][n % 5] });
+      flow.append(node); n++;
+    }
+    wrap.append(flow);
+    return wrap;
+  },
+
+  /* MANIFESTO — the words themselves are filings in a field: they lean
+     away from the cursor. Names are hollow until you touch them. */
+  manifesto(P) {
+    const wrap = el('div', 'manifesto');
+    const left = el('div', 'mtext'), right = el('div', 'mside');
+    let titled = false;
+    (P.blocks || []).forEach((b, i) => {
+      if (b.type === 'space' || b.type === 'bullets') return;
+      const n = mk(b, i); if (!n) return;
+      if (b.type === 'text' && !titled && /^\*\*[^*]+\*\*$/.test((b.text || '').trim())) { titled = true; n.classList.add('vtitle'); wrap.style.setProperty('--n', n.textContent.trim().length); wrap.append(n); return; }
+      if (b.type === 'image') { n.classList.add('capsule'); right.append(n); return; }
+      if (b.type === 'text') { n.classList.add('filings'); filings(n); }
+      if (b.type === 'small') n.classList.add('coda');
+      left.append(n);
+    });
+    wrap.append(left, right);
+    return wrap;
+  },
+
+  /* SAND — the plate is the page: a giant word, the strings standing
+     over the sand, and a console of lenses at the bottom */
+  sand(P) {
+    const wrap = el('div', 'sandpage');
+    let titled = false, smalls = 0;
+    (P.blocks || []).forEach((b, i) => {
+      if (b.type === 'space' || b.type === 'bullets') return;
+      const n = mk(b, i); if (!n) return;
+      if (b.type === 'text' && !titled) { titled = true; n.classList.add('stitle'); }
+      else if (b.type === 'small') n.classList.add(smalls++ ? 'fine' : 'intro');
+      wrap.append(n);
+    });
+    strings = el('div', 'strings'); strings.setAttribute('aria-hidden', 'true');
+    for (let s = 0; s < STRINGS; s++) strings.append(el('i'));
+    wrap.append(strings);
+    return wrap;
+  },
+};
+
+/* text in a glass lens: two floats shaped as the outside of a circle */
+function discOf(node, kind) {
+  const d = el('div', 'disc ' + kind);
+  d.append(el('span', 'sl'), el('span', 'sr'), node);
+  d.addEventListener('pointerenter', () => HARP.on && HARP.strike((PAGE.string ?? 0) + (+node.dataset.bi % 5), 0.12));
+  return d;
+}
+function fitDisc(d) {
+  if (innerWidth < 760 || d.classList.contains('mini')) { d.style.removeProperty('--d'); return; }
+  const len = d.textContent.length;
+  let lo = 200, hi = 900;
+  const fits = D => { d.style.setProperty('--d', D + 'px'); return d.scrollHeight <= d.clientHeight + 1; };
+  if (!fits(hi)) return;
+  for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2; fits(m) ? hi = m : lo = m; }
+  fits(Math.ceil(hi * 1.04 + (len < 120 ? 30 : 0)));
+}
+
+/* split a paragraph's words into spans; names (capitalised mid-sentence) are marked */
+function filings(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts = []; while (walk.nextNode()) texts.push(walk.currentNode);
+  let start = true;
+  for (const t of texts) {
+    if (t.previousSibling?.nodeName === 'BR' || (!t.previousSibling && t.parentElement.tagName === 'P')) start = true;
+    const inEm = !!t.parentElement.closest('i,em,b,a');
+    const frag = document.createDocumentFragment();
+    for (const tok of t.textContent.split(/(\s+)/)) {
+      if (!tok) continue;
+      if (/^\s+$/.test(tok)) { frag.append(tok); continue; }
+      const w = el('span', 'w'); w.textContent = tok;
+      const cap = /^[A-ZÁÉÍÓÚÝÞÆÖÐ‘’“"(]/.test(tok) && /[A-Za-zÀ-ÿ]/.test(tok);
+      if (inEm || (cap && !start)) w.classList.add('nm');
+      start = /[.!?]["’”)]?$/.test(tok);
+      frag.append(w);
+    }
+    t.replaceWith(frag);
+  }
+  // a name that opens a sentence: its first word is capitalised for two reasons
+  root.querySelectorAll('.w.nm').forEach(w => {
+    const pv = w.previousElementSibling;
+    if (pv && !pv.classList.contains('nm') && /^[A-ZÁÉÍÓÚÝÞÆÖÐ]/.test(pv.textContent) && !/^(The|A|An|He|She|It|Recent|His|Her|In|On|At)$/.test(pv.textContent)) pv.classList.add('nm');
+  });
+  // connectors inside a name (of, the, de) belong to it
+  root.querySelectorAll('.w').forEach(w => {
+    if (w.classList.contains('nm')) return;
+    if (/^(of|the|de|De|du|la)$/.test(w.textContent)) {
+      const nx = w.nextElementSibling, pv = w.previousElementSibling;
+      if (nx?.classList.contains('nm') && pv?.classList.contains('nm')) w.classList.add('nm');
+    }
+  });
+  root.querySelectorAll('br').forEach(br => br.replaceWith(el('span', 'brk')));
+  root.querySelectorAll('.w.nm').forEach(w => w.addEventListener('pointerenter', () => HARP.on && HARP.strike((w.textContent.length * 7) % STRINGS, 0.1)));
+}
+
+/* positions are measured once per layout; the tick reads them */
+let mouseXY = [-1e4, -1e4];
+addEventListener('pointermove', e => { mouseXY = [e.clientX, e.clientY]; }, { passive: true });
+function measure() {
+  page.querySelectorAll('.disc').forEach(fitDisc);
+  drifts.forEach(d => { d.el.style.translate = ''; const r = d.el.getBoundingClientRect(); d.y0 = r.top + scrollY + r.height / 2; });
+  magnets = [...page.querySelectorAll('.filings .w')].map(w => { const r = w.getBoundingClientRect(); return { w, x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, on: false }; });
+}
+addEventListener('resize', () => PAGE && requestAnimationFrame(measure));
+function tickLayouts() {
+  const mid = scrollY + innerHeight / 2;
+  for (const d of drifts) if (d.y0 != null) d.el.style.translate = `0 ${((mid - d.y0) * d.depth).toFixed(1)}px`;
+  if (magnets.length) {
+    const mx = mouseXY[0], my = mouseXY[1] + scrollY, R = 170;
+    for (const m of magnets) {
+      const dx = m.x - mx, dy = m.y - my, d = Math.hypot(dx, dy);
+      if (d < R) {
+        const f = (1 - d / R) ** 2, ux = dx / (d + 1e-3), uy = dy / (d + 1e-3);
+        m.w.style.transform = `translate(${(ux * f * 26).toFixed(1)}px, ${(uy * f * 26).toFixed(1)}px) rotate(${(ux * uy * f * 40).toFixed(1)}deg)`;
+        m.w.style.setProperty('--f', f.toFixed(3)); m.on = true;
+      } else if (m.on) { m.w.style.transform = ''; m.w.style.setProperty('--f', 0); m.on = false; }
+    }
+  }
+  if (strings) {
+    const t = performance.now() / 1000, g = HARP.glow;
+    [...strings.children].forEach((l, s) => {
+      const e = g[s];
+      l.style.opacity = (0.06 + e * 0.9).toFixed(3);
+      l.style.transform = `translateX(${(Math.sin(t * (31 + s * 7)) * e * 7).toFixed(2)}px) scaleX(${(1 + e * 2).toFixed(2)})`;
+    });
+  }
 }
 
 const BLOCKS = {
@@ -273,55 +441,12 @@ const BLOCKS = {
     return d;
   },
   resonator: b => resonator(b),
-  lens: b => lens(b),
   instrument: b => {
     const { node, inst } = instrumentBlock(b, { soundOn, note, md, harpCfg: () => SITE.site.harp || {} });
     instruments.push(inst);
     return node;
   },
 };
-
-/* ── the lens: the index written on rings around the mirrors' centre ── */
-function lens(b) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const d = el('div', 'lens');
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-50 -50 100 100');
-  const pages = (SITE.site.menu || []).filter(m => m.label && !/^(https?:|mailto:)/.test(m.to) && !m.hidden)
-    .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && !x.p.hidden);
-  const ring = (id, r, cls, dur, rev) => {
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'turn ' + cls);
-    g.style.animationDuration = dur + 's'; if (rev) g.style.animationDirection = 'reverse';
-    const path = document.createElementNS(NS, 'path'); path.setAttribute('id', id);
-    path.setAttribute('d', `M 0 ${r} A ${r} ${r} 0 1 1 0 ${-r} A ${r} ${r} 0 1 1 0 ${r}`); path.setAttribute('fill', 'none');
-    const text = document.createElementNS(NS, 'text');
-    const tp = document.createElementNS(NS, 'textPath'); tp.setAttribute('href', '#' + id);
-    tp.setAttribute('textLength', (2 * Math.PI * r * 0.995).toFixed(2)); tp.setAttribute('lengthAdjust', 'spacing');
-    text.append(tp); g.append(path, text); svg.append(g);
-    return tp;
-  };
-  // outer ring: the pages, each a word you can enter
-  const outer = ring('lensA', b.radius ?? 41, 'words', b.speed ?? 180, false);
-  const cap = el('div', 'lenscap');
-  pages.forEach(({ m, p }, i) => {
-    const t = document.createElementNS(NS, 'tspan'); t.textContent = m.label.toUpperCase();
-    t.setAttribute('class', 'w'); t.dataset.to = p.slug;
-    t.addEventListener('pointerenter', () => { previewPage(p, true); cap.innerHTML = `<b>${esc(m.label)}</b>${esc(p.blurb || '')}`; cap.classList.add('on'); HARP.on && HARP.strike(p.string ?? 0, 0.18); });
-    t.addEventListener('pointerleave', () => { previewPage(p, false); cap.classList.remove('on'); });
-    t.addEventListener('click', () => { location.hash = p.slug; });
-    const dot = document.createElementNS(NS, 'tspan'); dot.textContent = '   •   '; dot.setAttribute('class', 'sep');
-    outer.append(t, dot);
-  });
-  // inner ring: who, in mono, turning the other way
-  const inner = ring('lensB', b.inner ?? 33.5, 'who', (b.speed ?? 180) * 0.7, true);
-  inner.textContent = (b.text || 'ÚLFUR HANSSON · COMPOSER · SOUND ARTIST · MAKER OF THE SEGULHARPA · REYKJAVÍK — NEW YORK ·').toUpperCase();
-  d.append(svg, cap);
-  // the rings lean toward the cursor, a little
-  d.addEventListener('pointermove', e => {
-    const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
-    svg.style.transform = `perspective(900px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg)`;
-  });
-  return d;
-}
 
 /* ── the Ring: 25 sensors around a circle; play by angle, press by depth ─ */
 class Ring {
@@ -421,7 +546,7 @@ function startTick() {
   if (rafOn) return; rafOn = true;
   const loop = () => {
     rings.forEach(r => r.tick());
-    hudTick();
+    tickLayouts();
     instruments.forEach(i => i.draw());
     page.querySelectorAll('.list li').forEach(li => li.style.setProperty('--e', HARP.glow[+li.dataset.s].toFixed(3)));
     page.querySelectorAll('.meter').forEach(m => [...m.children].forEach((b, s) => b.style.setProperty('--e', HARP.glow[s].toFixed(3))));
@@ -430,30 +555,40 @@ function startTick() {
   requestAnimationFrame(loop);
 }
 
-/* ── resonator block ─────────────────────────────────────────────── */
+/* ── resonator block: a console of three lenses and a long string ── */
+const ICONS = {
+  drone: '<svg viewBox="-20 -20 40 40"><path d="M-14 0 Q-10.5 -9 -7 0 T0 0 T7 0 T14 0"/><path d="M-14 0 Q-10.5 6 -7 0 T0 0 T7 0 T14 0" opacity=".45"/></svg>',
+  mic: '<svg viewBox="-20 -20 40 40"><circle r="3.2" class="f"/><circle r="8"/><circle r="13" opacity=".45"/></svg>',
+  file: '<svg viewBox="-20 -20 40 40"><path d="M0 -10 V10 M-10 0 H10"/><circle r="15" opacity=".35"/></svg>',
+};
 function resonator() {
-  const d = el('div', 'reso-wrap');
-  const row = el('div', 'reso');
-  const drone = button('◦ the harp drones', 'Úlfur’s recording, sent through the strings');
-  const mic = button('◦ microphone', 'Your room, sent through the strings');
-  const file = el('label'); file.textContent = '◦ a sound of yours'; file.title = 'A file from your computer — it stays in your browser';
+  const d = el('div', 'console');
+  const src = (key, label, title, tag = 'button') => {
+    const b = el(tag, 'src ' + key); b.title = title;
+    b.innerHTML = `<span class="ico">${ICONS[key]}</span><span class="lb">${label}</span>`;
+    return b;
+  };
+  const drone = src('drone', 'harp drones', 'Úlfur’s recording, sent through the strings');
+  const mic = src('mic', 'microphone', 'Your room, sent through the strings');
+  const file = src('file', 'your sound', 'A file from your computer — it stays in your browser', 'label');
   const inp = el('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.hidden = true; file.append(inp);
-  const amt = el('label'); amt.innerHTML = 'resonance <input type="range" min="0" max="1" step="0.01">';
-  const range = amt.querySelector('input'); range.value = HARP.cfg.resonance;
-  range.oninput = () => { HARP.cfg.resonance = +range.value; };
+  const amt = el('label', 'amt'); amt.innerHTML = '<span>resonance</span><input type="range" min="0" max="1" step="0.01"><output></output>';
+  const range = amt.querySelector('input'), out = amt.querySelector('output');
+  const show = () => { out.textContent = Math.round(range.value * 100); amt.style.setProperty('--v', range.value); };
+  range.value = HARP.cfg.resonance; show();
+  range.oninput = () => { HARP.cfg.resonance = +range.value; show(); };
   drone.onclick = async () => { if (!HARP.on) await soundOn(); const on = !HARP.droneOn; await HARP.setDrone(on); setDroneWanted(on); sync(); };
   mic.onclick = async () => { if (!HARP.on) await soundOn(); await HARP.setMic(!HARP.micOn); sync(); };
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
     if (!HARP.on) await soundOn();
     HARP.droneEl.src = URL.createObjectURL(f); HARP.droneEl.loop = true;
-    await HARP.setDrone(true); file.firstChild.textContent = '◦ ' + f.name.slice(0, 28) + ' '; sync();
+    await HARP.setDrone(true); file.querySelector('.lb').textContent = f.name.slice(0, 22); sync();
   };
   const sync = () => { drone.classList.toggle('on', !!HARP.droneOn); mic.classList.toggle('on', !!HARP.micOn); };
   HARP.onChange(sync);
-  row.append(drone, mic, file, amt);
-  const meter = el('div', 'meter'); for (let s = 0; s < STRINGS; s++) meter.append(el('i'));
-  d.append(row, meter);
+  const row = el('div', 'srcs'); row.append(drone, mic, file);
+  d.append(row, amt);
   sync();
   return d;
 }
