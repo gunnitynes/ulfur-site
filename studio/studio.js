@@ -447,7 +447,7 @@ function pageTab(ed, pg) {
     $('input', s).oninput = null;
     ed.append(s);
   }
-  ed.append(field(pg, 'layout', ['orbit', 'manifesto', 'sand', 'index', 'column', 'stage'], 'Layout — orbit (a title as big as the screen, then text in floating glass lenses and drifting pictures), manifesto (giant words that lean away from the cursor; names are hollow; the picture is a tall capsule), sand (a giant word, strings over the field, controls at the bottom — for the resonator), index (a catalogue of giant titles), column (a frosted glass strip on the right) or stage (one object in the middle)'));
+  ed.append(field(pg, 'layout', ['orbit', 'manifesto', 'sand', 'index', 'play', 'column', 'stage'], 'Layout — orbit (a title as big as the screen, then text on numbered smoked-glass panes and drifting pictures), manifesto (giant words that lean away from the cursor and can be thrown), sand (a giant word, strings over the field, controls at the bottom — for the resonator), index (a catalogue of giant titles), play (the instrument in the middle of one screen, the words above it and its controls below), column (a frosted glass strip on the right) or stage (one object in the middle)'));
   ed.append(field(pg, 'blurb', 'text', 'One line shown beside this page’s lens when someone comes close'));
   const ln = pg.lens = pg.lens || {};
   ed.append(field(ln, 'slices', 'number', 'Mirrors — how many slices this page’s lens (and the home kaleidoscope, while hovered) folds into', () => { if (!Object.keys(ln).length) delete pg.lens; }));

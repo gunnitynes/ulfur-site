@@ -310,6 +310,8 @@ void main(){
     frag: `
 uniform float lines, radius, thickness, idle, drift, image;
 uniform vec3 color, bg;
+uniform vec4 u_sA, u_sB; uniform float u_st;   // the ring's shape: petals, depth, turn, squash
+vec2 ringAt(float a, vec4 s){ return vec2(cos(a)*(1.+s.w), sin(a)*(1.-s.w)) * (1. + s.y*cos(s.x*a + s.z)); }
 void main(){
   vec2 p = (gl_FragCoord.xy - .5*u_res)/min(u_res.x,u_res.y);
   p += (u_mouse-.5)*.06;
@@ -318,7 +320,7 @@ void main(){
   for (int i=0;i<25;i++){
     float a = float(i)/25.*2.*PI + u_time*.03*drift;
     vec2 dir = vec2(cos(a), sin(a));
-    vec2 c = radius*dir;
+    vec2 c = radius*mix(ringAt(a, u_sA), ringAt(a, u_sB), u_st);
     float q = idle + u_str[i]*1.6;
     vec2 v1 = p - (c + dir*.035), v2 = p - (c - dir*.035);
     psi += q*atan(v1.x*v2.y - v1.y*v2.x, dot(v1,v2));
@@ -464,8 +466,34 @@ void main(){
 const GLASS_FS = `#version 300 es
 precision highp float; out vec4 o;
 uniform sampler2D u_scene; uniform vec2 u_res; uniform vec4 u_slit; uniform float u_blur, u_dark, u_amt, u_dpr;
-uniform vec4 u_b[6]; uniform int u_nb;
+uniform vec4 u_b[6]; uniform int u_nb; uniform int u_fx;
 const float TAU = 6.2831853;
+vec2 hash2(vec2 q){ q = vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3))); return fract(sin(q)*43758.5453); }
+/* SHATTER: the picture cracks into shards around the click. They slide
+   outward and turn a little, light leaks from the cracks, and they settle
+   back slowly into one picture. */
+vec2 shatter(vec2 p, vec4 b, inout float ring, inout float glow){
+  vec2 c = b.xy; float age = b.z, seed = b.w;
+  float life = exp(-age*.95) * smoothstep(0., .05, age);
+  float S = (54. + 40.*fract(seed*4.7)) * u_dpr;
+  vec2 ip = floor(p/S); float d1 = 1e9, d2 = 1e9; vec2 site = p;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 o = vec2(float(i), float(j));
+    vec2 sp = (ip + o + .1 + .8*hash2(ip + o + seed*31.))*S;
+    float d = length(p - sp);
+    if (d < d1) { d2 = d1; d1 = d; site = sp; } else if (d < d2) d2 = d;
+  }
+  vec2 v = site - c; float r = length(v), D = length(u_res);
+  float reach = D * (.18 + .55*(1. - exp(-age*3.2)));            // the fracture spreads
+  float k = smoothstep(reach, reach*.25, r) * life;
+  float h = fract(sin(dot(site, vec2(12.9898, 78.233)))*43758.5453);
+  vec2 push = normalize(v + 1e-3) * k * (22. + 80.*h) * u_dpr * (1.15 - r/D);
+  float ang = (h - .5) * 1.3 * k;
+  vec2 q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * (p - site);
+  float crack = smoothstep(2.2*u_dpr, 0., d2 - d1) * k;
+  ring += crack * .9; glow += crack * .7 + k * .05;
+  return site + q - push;
+}
 /* a SINGULARITY: where you click, the picture is folded into a kaleidoscope
    that spins out from that point on a chromatic shock front, then heals. */
 vec2 burst(vec2 p, vec4 b, inout float ring, inout float glow){
@@ -490,7 +518,7 @@ vec2 burst(vec2 p, vec4 b, inout float ring, inout float glow){
 }
 void main(){
   vec2 p = gl_FragCoord.xy; float ring = 0., glow = 0.;
-  for (int i = 0; i < 6; i++) { if (i >= u_nb) break; p = burst(p, u_b[i], ring, glow); }
+  for (int i = 0; i < 6; i++) { if (i >= u_nb) break; p = u_fx == 1 ? shatter(p, u_b[i], ring, glow) : burst(p, u_b[i], ring, glow); }
   vec2 uv = p/u_res;
   uv = abs(mod(uv + 1., 2.) - 1.);                    // mirror at the screen's edge, never smear
   float x = gl_FragCoord.x, x0 = u_slit.x, x1 = u_slit.y, B = u_slit.z;
@@ -564,7 +592,8 @@ export class Fields {
     addEventListener('pointerdown', e => {
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
-      if (this.type !== 'cymatics' && !e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,.filings .w')) this.burst(e.clientX, e.clientY);
+        if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
+      if (this.fx === 'shape') this.reshape(); else this.burst(e.clientX, e.clientY);
     });
     const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -664,6 +693,9 @@ export class Fields {
       if (!err) this._key = key;
     }
     this.params = bd.params || {};
+    // what a click on the empty field does: a singularity (default), a
+    // shatter, a new shape for the magnet ring (field), or nothing (sand)
+    this.fx = bd.click || { cymatics: 'none', field: 'shape', parallax: 'shatter' }[bd.type] || 'singularity';
     this.bgColor = bd.color || '#05060a';
     const img = bd.image || '';
     if (img !== this._img) {
@@ -780,6 +812,19 @@ export class Fields {
     if (this.bursts.length >= 6) this.bursts.shift();
     this.bursts.push({ x, y, t0: performance.now(), seed: Math.random() });
   }
+  /** The magnet ring takes a new shape: a flower, a polygon-ish star, an
+      ellipse, and now and then the circle again. */
+  reshape() {
+    const now = performance.now(), sh = this.shape || { a: [0, 0, 0, 0], b: [0, 0, 0, 0], t0: 0 };
+    const t = Math.min(1, (now - sh.t0) / 1600);
+    const a = sh.b.map((v, i) => t >= 1 ? v : sh.a[i] + (v - sh.a[i]) * t);
+    const r = Math.random();
+    const b = r < 0.14 ? [a[0] || 3, 0, a[2], 0]                         // back to the circle
+      : [2 + Math.floor(Math.random() * 6), 0.24 + Math.random() * 0.36, Math.random() * 6.28, (Math.random() - 0.5) * 0.8];
+    if (b[1] === 0) a[0] = b[0];                                        // fade the petals out on the same count
+    if (a[1] === 0) a[0] = b[0];                                        // grow them in from the circle
+    this.shape = { a, b, t0: now };
+  }
   /** A drop in the liquid at (x, y) 0…1, y up. */
   drop(x, y, amt = 1, r = 0.02) { if (this.newDrops.length < 8) this.newDrops.push([x, y, r, amt]); }
 
@@ -852,6 +897,12 @@ export class Fields {
     u1('u_hasTex', this.tex ? 1 : 0);
     if (this.type === 'parallax') L.u_move && gl.uniform2f(L.u_move, this.move[0] + this.mCum[0], this.move[1] + this.mCum[1]);
     if (this.type === 'ripple') this._liquidUniforms(L);
+    if (L.u_sA) {
+      const sh = this.shape || { a: [0, 0, 0, 0], b: [0, 0, 0, 0], t0: 0 };
+      const x = Math.min(1, (performance.now() - sh.t0) / 1600);
+      const e = 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;             // ease out with a soft overshoot
+      gl.uniform4f(L.u_sA, ...sh.a); gl.uniform4f(L.u_sB, ...sh.b); gl.uniform1f(L.u_st, e);
+    }
     L.u_kmouse && gl.uniform2f(L.u_kmouse, 0.005 * this.kmouse[0], 0.005 * this.kmouse[1]);
     const t2 = this.tex2 || this.blank;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
@@ -898,6 +949,7 @@ export class Fields {
     const bb = new Float32Array(24), H = this.canvas.height;
     this.bursts.forEach((b, i) => bb.set([b.x * dpr, H - b.y * dpr, (performance.now() - b.t0) / 1000, b.seed], i * 4));
     gl.uniform4fv(P.loc.u_b, bb); gl.uniform1i(P.loc.u_nb, this.bursts.length);
+    P.loc.u_fx && gl.uniform1i(P.loc.u_fx, this.fx === 'shatter' ? 1 : 0);
     gl.uniform1f(P.loc.u_dpr, dpr);
     this._quad();
   }

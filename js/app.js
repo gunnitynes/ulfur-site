@@ -240,11 +240,15 @@ const LAYOUTS = {
     hero.append(el('div', 'cue'));
     wrap.append(hero);
     const flow = el('div', 'flow');
-    let side = 0, n = 0;
+    let side = 0, n = 0, leaves = 0;
     for (const [b, i] of all.slice(k)) {
       if (b.type === 'space' || b.type === 'bullets') continue;
       let node = mk(b, i); if (!node) continue;
-      if (['text', 'small', 'mono'].includes(b.type)) { node = discOf(node, b.type); if (node.textContent.trim().length < 60) node.classList.add('mini'); }
+      if (['text', 'small', 'mono'].includes(b.type)) {
+        const short = node.textContent.trim().length < 60;
+        node = leafOf(node, b.type, short ? 0 : ++leaves);
+        if (short) node.classList.add('mini');
+      }
       else if (b.type === 'image') node.classList.add('pic');
       else node.classList.add('wide');
       const lone = node.classList.contains('wide');
@@ -278,6 +282,23 @@ const LAYOUTS = {
     return wrap;
   },
 
+  /* PLAY — the instrument fills the middle of the screen; the words sit
+     in a header above it and every control in a footer below it */
+  play(P) {
+    const wrap = el('div', 'playroom');
+    const head = el('header', 'phead'), mid = el('div', 'pmid'), foot = el('footer', 'pfoot');
+    (P.blocks || []).forEach((b, i) => {
+      if (b.type === 'space') return;
+      const n = mk(b, i); if (!n) return;
+      if (b.type !== 'instrument') { head.append(n); return; }
+      mid.append(n.querySelector('.surface-wrap'));
+      const cap = n.querySelector('.caption'); if (cap) head.append(cap);   // words above,
+      foot.append(...n.children);                         // controls below
+    });
+    wrap.append(head, mid, foot);
+    return wrap;
+  },
+
   /* SAND — the plate is the page: a giant word, the strings standing
      over the sand, and a console of lenses at the bottom */
   sand(P) {
@@ -297,6 +318,14 @@ const LAYOUTS = {
   },
 };
 
+/* text on a leaf: a plain pane of smoked glass, a hairline and a number */
+function leafOf(node, kind, no) {
+  const d = el('div', 'leaf ' + kind);
+  if (no) d.append(html('span', 'no', String(no).padStart(2, '0')));
+  d.append(node);
+  d.addEventListener('pointerenter', () => HARP.on && HARP.strike((PAGE.string ?? 0) + (+node.dataset.bi % 5), 0.12));
+  return d;
+}
 /* text in a glass lens: two floats shaped as the outside of a circle */
 function discOf(node, kind) {
   const d = el('div', 'disc ' + kind);
@@ -480,14 +509,36 @@ const BLOCKS = {
     return ul;
   },
   float: b => {
+    // the floating harp: it leans toward you, catches the light where you
+    // point, and a click spins it and throws rings out through the mirrors
     const d = el('div', 'float'); d.style.setProperty('--size', b.size || 46);
-    const im = el('img'); im.src = b.src; im.alt = b.alt || ''; im.draggable = false;
-    d.append(im);
-    if (b.playable !== false) {
-      const r = new Ring(d, { radius: b.ring ?? 0.47, sensorR: 0.9, strings: false });
-      rings.push(r);
-      d.append(html('div', 'hint', 'touch · hold · press harder'));
-    }
+    const tilt = el('div', 'tilt'), im = el('img'), sheen = el('div', 'sheen');
+    im.src = b.src; im.alt = b.alt || ''; im.draggable = false;
+    sheen.style.setProperty('--src', `url("${new URL(b.src, location.href).href}")`);   // absolute: a url() in a variable resolves against the stylesheet
+    tilt.append(im, sheen); d.append(tilt);
+    d.addEventListener('pointermove', e => {
+      const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      d.style.setProperty('--rx', (-y * 38).toFixed(2) + 'deg'); d.style.setProperty('--ry', (x * 38).toFixed(2) + 'deg');
+      d.style.setProperty('--mx', ((x + .5) * 100).toFixed(1) + '%'); d.style.setProperty('--my', ((y + .5) * 100).toFixed(1) + '%');
+    });
+    d.addEventListener('pointerleave', () => { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); });
+    let turn = 0, dir = 1;
+    d.addEventListener('click', () => {
+      dir = -dir; turn += dir * (360 + 180 * Math.floor(Math.random() * 2));
+      tilt.style.setProperty('--turn', turn + 'deg');
+      d.classList.add('kick'); clearTimeout(d.kt); d.kt = setTimeout(() => d.classList.remove('kick'), 1300);
+      const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      for (let k = 0; k < 3; k++) {
+        const w = el('i', 'wave'); w.style.animationDelay = k * 140 + 'ms';
+        d.append(w); setTimeout(() => w.remove(), 1700 + k * 140);
+      }
+      fields.burst(cx, cy);
+      setTimeout(() => fields.burst(cx + (Math.random() - .5) * r.width, cy + (Math.random() - .5) * r.height), 260);
+      if (HARP.on) {                                      // with sound on, it strums as it turns
+        const root = Math.floor(Math.random() * 8);
+        [0, 4, 7, 12, 16].forEach((st, i) => setTimeout(() => HARP.strike(Math.min(24, root + st), 0.5 - i * 0.05), i * 70));
+      }
+    });
     return d;
   },
   harp: b => {
@@ -677,28 +728,26 @@ async function soundOn() {
   await HARP.start();
   Dream.watch();
   if (PAGE?.drone && droneWanted()) HARP.setDrone(true);
-  $('#snd').classList.add('on'); $('#snd').classList.remove('breathe');
-  $('#snd').textContent = '• sound'; $('#sndmore').hidden = false;
   syncSound();
 }
 function soundOff() {
   Dream.stop(); Phrase.stopPlay();
-  HARP.stop(); $('#snd').classList.remove('on'); $('#snd').textContent = '◦ sound'; $('#sndmore').hidden = true;
+  HARP.stop(); syncSound();
 }
-function syncSound() { $('#drone').classList.toggle('on', !!HARP.droneOn); $('#drone').textContent = (HARP.droneOn ? '• ' : '◦ ') + 'drone'; }
+/* the speaker shows whatever the harp is doing, whoever turned it on */
+function syncSound() {
+  const on = !!HARP.on, b = $('#snd');
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  b.setAttribute('aria-label', on ? 'Sound on. Turn it off.' : "Sound off. Turn the site's sound on.");
+  $('#sndmore').hidden = !on;
+  $('#drone').classList.toggle('on', !!HARP.droneOn); $('#drone').textContent = (HARP.droneOn ? '• ' : '◦ ') + 'drone';
+}
 function wireSound() {
-  $('#snd').classList.add('breathe');
+  // sound is off until someone asks for it
   $('#snd').onclick = () => (HARP.on ? soundOff() : soundOn());
   $('#drone').onclick = async () => { const on = !HARP.droneOn; setDroneWanted(on); await HARP.setDrone(on); };
-  $('#keep').onclick = () => {
-    const chord = HARP.snapshot();
-    if (!chord.length) return note('play something first — then keep it');
-    const code = Segulharpa.encode(chord);
-    localStorage.setItem('ulfur.chord', code);
-    const url = location.href.split('#')[0].split('?')[0] + '?chord=' + code + location.hash;
-    navigator.clipboard?.writeText(url).then(() => note('link copied — it plays this chord'), () => prompt('This link plays your chord:', url));
-  };
   HARP.onChange(syncSound);
+  syncSound();
 }
 function note(t) { const n = $('#note'); n.textContent = t; n.classList.add('show'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('show'), 3200); }
 
@@ -717,11 +766,10 @@ async function maybeGift() {
     }
   }
   const q = new URLSearchParams(location.search).get('chord');
-  const mine = localStorage.getItem('ulfur.chord');
-  const code = q || mine; if (!code) return;
+  const code = q; if (!code) return;            // old ?chord= links still play
   const chord = Segulharpa.decode(code); if (!chord.length) return;
   const g = $('#gift');
-  g.innerHTML = (q ? 'someone left a chord in the harp' : 'the harp still holds the chord you left') + '<button>◦ listen</button>';
+  g.innerHTML = 'someone left a chord in the harp<button>◦ listen</button>';
   g.hidden = false;
   g.querySelector('button').onclick = async () => { g.hidden = true; await soundOn(); HARP.strikeChord(chord.map(([s, a]) => [s, 0.4 + a * 0.6])); };
   setTimeout(() => { g.hidden = true; }, 16000);
@@ -735,7 +783,7 @@ function wireKeys() {
     if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     const s = KEYROWS.indexOf(e.key.toLowerCase()); if (s < 0) return;
     Dream.human();
-    if (!HARP.on) await soundOn();
+    if (!HARP.on) return;                                  // sound is off: the keys stay quiet
     const p = e.shiftKey ? 0.95 : 0.45;
     down.set(s, { t: performance.now(), p });
     HARP.touch(s, p);

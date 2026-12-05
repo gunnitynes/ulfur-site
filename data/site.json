@@ -249,7 +249,7 @@
    "slug": "play",
    "title": "Play",
    "string": 3,
-   "layout": "column",
+   "layout": "play",
    "drone": false,
    "backdrop": {
     "type": "field",

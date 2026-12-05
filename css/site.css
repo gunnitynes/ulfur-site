@@ -87,8 +87,22 @@ figure img, .blk > img { display: block; max-width: 100%; height: auto; }
 
 /* ── stage (home): the floating harp ── */
 .stage { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.float { position: relative; width: calc(var(--size, 46) * 1vmin); aspect-ratio: 1332 / 1323; pointer-events: auto; touch-action: none; cursor: crosshair; }
-.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); }
+.float { position: relative; width: calc(var(--size, 46) * 1vmin); aspect-ratio: 1332 / 1323; pointer-events: auto; perspective: 900px; -webkit-tap-highlight-color: transparent; }
+.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); transition: filter .5s; }
+.float .tilt { position: relative; width: 100%; height: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(var(--turn, 0deg)) scale(var(--sc, 1));
+  transition: transform 1.3s cubic-bezier(.2,1.4,.3,1); transform-style: preserve-3d; }
+.float:hover .tilt { --sc: 1.08; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.float.kick .tilt { transition: transform 1.3s cubic-bezier(.2,1.4,.3,1); }
+.float:hover img { filter: drop-shadow(0 50px 60px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(223,243,255,.25)); }
+/* a light that follows the cursor across the wood, cut to the harp's own outline */
+.float .sheen { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,244,228,.95), rgba(255,236,210,.35) 16%, rgba(255,240,220,0) 40%);
+  -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
+.float:hover .sheen { opacity: 1; }
+.float .wave { position: absolute; left: 50%; top: 50%; width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(223,243,255,.8); box-shadow: 0 0 24px rgba(223,243,255,.5), inset 0 0 24px rgba(223,243,255,.3);
+  transform: translate(-50%, -50%) scale(.6); opacity: 0; animation: wave 1.5s cubic-bezier(.1,.7,.2,1) forwards; }
+@keyframes wave { 10% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; } }
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ring .s { fill: #fff; transition: opacity .4s; }
 .ring .h { fill: none; stroke: #fff; }
@@ -125,7 +139,6 @@ figure img, .blk > img { display: block; max-width: 100%; height: auto; }
 #sndmore[hidden] { display: none; }
 #note { position: absolute; right: 0; bottom: 2.2rem; white-space: nowrap; opacity: 0; transition: opacity .5s; pointer-events: none; }
 #note.show { opacity: .8; }
-#snd.breathe { animation: breathe 3.6s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .35; } }
 
 #gift { position: fixed; left: 50%; bottom: 7rem; transform: translateX(-50%); z-index: 30; font: 1.3rem 'Space Mono'; text-align: center; background: rgba(0,0,0,.35); backdrop-filter: blur(10px); padding: 1.2rem 1.8rem; border: 1px solid var(--line); }
@@ -418,3 +431,65 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
   .band .pic { filter: saturate(1.1) brightness(.85); }
 }
 @media (prefers-reduced-motion: reduce) { .band { transition: none; } }
+
+/* ── sound: a speaker, off until asked ── */
+#sound { align-items: center; }
+#snd { width: 3.4rem; height: 3.4rem; display: grid; place-items: center; border-radius: 50%; opacity: .75; transition: opacity .3s, background .3s; }
+#snd svg { width: 2.2rem; height: 2.2rem; overflow: visible; fill: none; stroke: #fff; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(0,0,0,.6)); }
+#snd .cone { fill: rgba(255,255,255,.12); }
+#snd .w1, #snd .w2 { opacity: 0; transform-origin: 12px 12px; transition: opacity .35s, transform .45s cubic-bezier(.2,.8,.2,1); transform: scale(.8); }
+#snd .x { transition: opacity .25s; }
+#snd:hover { opacity: 1; background: rgba(255,255,255,.06); }
+#sound #snd.on { color: inherit; text-shadow: none; opacity: 1; }
+#snd.on .x { opacity: 0; }
+#snd.on .w1, #snd.on .w2 { opacity: 1; transform: none; }
+#snd.on .cone { fill: rgba(223,243,255,.35); }
+#snd.on svg { stroke: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+#snd.on .w2 { animation: emit 2.4s ease-in-out infinite; }
+@keyframes emit { 50% { opacity: .35; } }
+
+/* ── ORBIT text: leaves, not lenses ── */
+.flow > .leaf { z-index: 3; }
+.leaf { position: relative; width: min(40rem, 84vw); box-sizing: border-box; padding: 2.4rem 2.8rem 2.7rem;
+  background: rgba(6,7,12,.38); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  border-top: 1px solid rgba(255,255,255,.55); transition: background .5s, border-color .5s; }
+.leaf:hover { background: rgba(6,7,12,.5); border-top-color: var(--accent); }
+.leaf .no { display: block; margin-bottom: 1.6rem; font: 1rem 'Space Mono', monospace; letter-spacing: .3em; opacity: .55; }
+.leaf > .blk { margin: 0; max-width: none; }
+.leaf.text > .blk { font: 400 1.75rem/1.42 Karla, sans-serif; }
+.leaf.small > .blk, .leaf.mono > .blk { font: 1.32rem/1.7 'Space Mono', monospace; }
+.leaf p + p { margin-top: 1em; }
+/* a short line is not a pane: just the words, with a hairline drawn out to them */
+.leaf.mini { width: auto; padding: 0 0 0 7rem; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
+.leaf.mini::before { content: ''; position: absolute; left: 0; top: 50%; width: 5.6rem; height: 1px; background: #fff; transform-origin: left; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.leaf.mini:hover::before { transform: scaleX(1.25); }
+.leaf.mini > .blk { font: 1.15rem 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 0 16px rgba(0,0,0,.7); }
+.leaf.mini a { border: 0; }
+@media (max-width: 760px) { .leaf { width: auto; padding: 2rem 2rem 2.2rem; } .leaf.mini { padding-left: 4.6rem; } .leaf.mini::before { width: 3.6rem; } }
+
+/* ── PLAY: header · instrument · footer, all on one screen ── */
+.playroom { height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.2rem; padding: 2.4rem 12rem 2.2rem; box-sizing: border-box; text-shadow: 0 0 16px rgba(0,0,0,.7); }
+.phead { text-align: center; max-width: 64rem; margin: 0 auto; }
+.phead .blk { margin: 0; max-width: none; }
+.phead .text { font: 400 1.2rem/1.3 'Space Mono', monospace; letter-spacing: .28em; text-transform: uppercase; }
+.phead .text b { font: 700 clamp(2.6rem, 3.2vw, 4.2rem)/1 Karla, sans-serif; letter-spacing: -.03em; text-transform: none; margin-right: .5rem; }
+.phead .small, .phead .caption { display: block; margin-top: .6rem; font: 1rem/1.5 'Space Mono', monospace; opacity: .7; }
+.phead .caption { margin-top: .3rem; opacity: .5; }
+.phead .caption p { margin: 0; }
+.pmid { position: relative; min-height: 0; }
+/* exactly the disc: the space around it is the field, and clicks there reshape it */
+.pmid .surface-wrap { position: absolute; top: 0; left: 50%; height: 100%; width: auto; aspect-ratio: 1; max-width: 100%; margin: 0; transform: translateX(-50%); }
+.pmid .surface { width: 100%; height: 100%; }
+.pmid .readout { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; pointer-events: none; }
+.pfoot { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.pfoot .controls { margin: 0; justify-content: center; gap: .8rem 1.7rem; font-size: 1.05rem; }
+@media (min-width: 1100px) { .pfoot .controls { flex-wrap: nowrap; white-space: nowrap; } }
+.pfoot .status, .pfoot .caption { font: 1.05rem 'Space Mono', monospace; opacity: .6; min-height: 1.3em; text-align: center; }
+.pfoot select { font: 1.1rem 'Space Mono', monospace; background: rgba(0,0,0,.4); color: #fff; border: 1px solid var(--line); padding: .2rem .4rem; }
+.pfoot button:disabled { opacity: .3; cursor: default; }
+body[data-layout="play"] #pin { opacity: .5; }
+@media (max-width: 760px) {
+  .playroom { height: auto; min-height: 100svh; padding: 7rem 1.6rem 9rem; grid-template-rows: auto auto auto; }
+  .pmid .surface-wrap { position: relative; left: 0; transform: none; width: 100%; height: auto; aspect-ratio: 1; }
+  .phead .small { font-size: .95rem; }
+}

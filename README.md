@@ -157,3 +157,11 @@ The strings are replaced by a **dropdown** (`js/drop.js`) under the home dot in 
 - The menu closes when a page is chosen, on a click outside it and on Esc. It is the same on every page.
 - On a phone one tap goes through.
 - The Twitter and Instagram links now sit in the top-right corner on every page.
+
+## Round 7 — speaker, shards, panes
+
+- **Home harp:** the cursor no longer changes over it. It leans toward the cursor with a light gliding across the wood. A click spins it (the direction alternates), throws three rings out and twists the mirrors behind it. If the sound is on, it strums as it turns.
+- **Sound** is a speaker icon (bottom right), off by default. Nothing switches it on by itself: the letter keys stay quiet until it is on. Touching a sensor on the Play instrument, or a resonator button, still turns it on, because asking for sound is the point there. "Keep this chord" is gone (old `?chord=` links still play).
+- **Click effects are per backdrop** (`backdrop.click`: `singularity`, `shatter`, `shape` or `none`). The default depends on the type: parallax (Information) shatters into shards that settle back, field (Play) reshapes the ring of magnets, the sand does nothing, and everything else gets the singularity.
+- **Orbit text** (Segulharpa, Arborescence) sits on numbered panes of smoked glass with a hairline top, instead of circles. Short lines are just words with a hairline drawn out to them.
+- **`play` layout:** the words sit in a header (title, instructions and the instrument's caption), the instrument fills the middle, and every control is in one footer row.

@@ -79,9 +79,11 @@ export class Instrument {
     e.preventDefault();
     this.cv.setPointerCapture?.(e.pointerId);
     Dream.human();
-    if (!HARP.on) await this.o.soundOn?.();
     const [x, y] = this.local(e);
-    if (Math.hypot(x, y + 0.12) < 0.075) {                  // the sound hole: brake
+    const hole = Math.hypot(x, y + 0.12) < 0.075, s0 = this.hit(x, y);
+    if (!hole && s0 < 0) return;                            // bare wood: nothing to play
+    if (!HARP.on) await this.o.soundOn?.();
+    if (hole) {                                             // the sound hole: brake
       for (let s = 0; s < STRINGS; s++) HARP.damp(s);
       this.flash = performance.now();
       return;
