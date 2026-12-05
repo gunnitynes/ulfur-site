@@ -542,7 +542,8 @@
    "lens": {
     "slices": 9
    },
-   "typefeed": true
+   "typefeed": true,
+   "fold": false
   },
   {
    "slug": "resonance",

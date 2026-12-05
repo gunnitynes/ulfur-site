@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205140915';
-import { Fields } from './fields.js?v=20261205140915';
-import { Phrase, Dream } from './play.js?v=20261205140915';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205140915';
-import { Drop } from './drop.js?v=20261205140915';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205142708';
+import { Fields } from './fields.js?v=20261205142708';
+import { Phrase, Dream } from './play.js?v=20261205142708';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205142708';
+import { Drop } from './drop.js?v=20261205142708';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -92,7 +92,7 @@ async function route(first = false, keepScroll = false) {
   if (changed && !first && !wasLens && !portal) { $('#fields').classList.add('out'); await wait(380); }
   fields.cur = {}; fields.tw = {}; fields.preview(null, 10); fields.mix = 0;
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
-  if (fields.type === 'kaleidoscope' && changed && !first) {
+  if (fields.type === 'kaleidoscope' && changed && !first && PAGE.fold !== false) {
     // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors.
     // Through the dropdown it folds slower, out of the picture that is fading away.
     fields.cur.slices = 1; fields.cur.zoom = 90;

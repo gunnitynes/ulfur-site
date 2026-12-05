@@ -208,10 +208,13 @@ body.preview [data-bi].sel { outline: 1px solid var(--accent); outline-offset: 4
 .index .small { font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; opacity: .7; margin: 6rem 0 1.4rem; }
 .index .blk:first-child { font-size: clamp(3rem, 3vw, 4.4rem); max-width: 70rem; }
 .index .list { max-width: none; font-size: 1.15rem; }
-.index .list li { grid-template-columns: 7rem 1fr; padding: .2rem 0 .5rem; border: 0; align-items: baseline; }
+.index .list li { grid-template-columns: 7rem 1fr; padding: .2rem 0 .5rem; margin: 0 0 4.4rem; border: 0; align-items: baseline; }
+.index .list li:last-child { margin-bottom: 0; }
+.index .list a, .index .list a:hover, .index .list a:hover .t { border: 0; text-decoration: none; }
 .index .list li:last-child { border: 0; }
 .index .list .t { font: 700 clamp(3.2rem, 5.4vw, 9rem)/.95 Karla, sans-serif; letter-spacing: -.03em; transition: transform .5s cubic-bezier(.2,.7,.1,1), opacity .3s; display: inline-block; transform-origin: left; }
-.index .list .n { grid-column: 2; font-size: 1.1rem; opacity: 0; max-height: 0; overflow: hidden; transition: opacity .4s, max-height .5s; letter-spacing: .08em; }
+.index .list .n { grid-column: 2; font-size: 1.1rem; opacity: 0; max-height: 0; overflow: hidden; transition: opacity .4s, max-height .5s, margin .5s; letter-spacing: .08em; margin-top: 0; }
+.index .list li:hover .n { margin-top: 1.4rem; }
 .index .list:hover li .t { opacity: .32; }
 .index .list li:hover .t { opacity: 1; transform: translateX(1.6rem); }
 .index .list li:hover .n { opacity: .8; max-height: 6em; }
@@ -227,7 +230,8 @@ body.preview [data-bi].sel { outline: 1px solid var(--accent); outline-offset: 4
   .index { padding: 9rem 2.2rem 14rem; }
   .index .list li { grid-template-columns: 1fr; }
   .index .list .y { font-size: 1rem; }
-  .index .list .n { grid-column: 1; opacity: .65; max-height: none; }
+  .index .list .n { grid-column: 1; opacity: .65; max-height: none; margin-top: .9rem; }
+  .index .list li { margin-bottom: 2.4rem; }
   .index .list .t { font-size: 3.4rem; }
 }
 .column .grid > .half:not(figure), .column .grid > .third:not(figure) { flex-basis: 100%; }
