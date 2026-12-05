@@ -70,6 +70,9 @@ export class Drop {
     p.className = 'dropportal';
     p.style.backgroundImage = `url("${o.image}")`;
     document.body.append(p);
+    // the picture opens UNDER the home link, menu and links, so they stay put
+    // through the whole change; the list folds away as the band takes over
+    this.toggle(false);
     // one unbroken motion: sideways across the width, then open to the full
     // screen, with no stop in between (a single easing over both stages)
     const band = `inset(${top}px ${innerWidth - r.right}px ${bot}px ${r.left}px)`;

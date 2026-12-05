@@ -88,21 +88,17 @@ figure img, .blk > img { display: block; max-width: 100%; height: auto; }
 /* ── stage (home): the floating harp ── */
 .stage { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .float { position: relative; width: calc(var(--size, 46) * 1vmin); aspect-ratio: 1332 / 1323; pointer-events: auto; perspective: 900px; -webkit-tap-highlight-color: transparent; }
-.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); transition: filter .5s; }
-.float .tilt { position: relative; width: 100%; height: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(var(--turn, 0deg)) scale(var(--sc, 1));
-  transition: transform 1.3s cubic-bezier(.2,1.4,.3,1); transform-style: preserve-3d; }
-.float:hover .tilt { --sc: 1.08; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-.float.kick .tilt { transition: transform 1.3s cubic-bezier(.2,1.4,.3,1); }
-.float:hover img { filter: drop-shadow(0 50px 60px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(223,243,255,.25)); }
-/* a light that follows the cursor across the wood, cut to the harp's own outline */
-.float .sheen { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; mix-blend-mode: screen;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,244,228,.95), rgba(255,236,210,.35) 16%, rgba(255,240,220,0) 40%);
-  -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
-.float:hover .sheen { opacity: 1; }
+.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); transition: filter 1.4s ease; }
+/* simple and slow: it leans a little toward you and lifts; a click lets one ring go */
+.float .tilt { position: relative; width: 100%; height: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1));
+  transition: transform 1.6s cubic-bezier(.22,.61,.36,1); }
+.float:hover .tilt { --sc: 1.025; }
+.float.press .tilt { --sc: .985; transition: transform .5s cubic-bezier(.22,.61,.36,1); }
+.float:hover img { filter: drop-shadow(0 40px 50px rgba(0,0,0,.42)) drop-shadow(0 0 40px rgba(223,243,255,.12)); }
 .float .wave { position: absolute; left: 50%; top: 50%; width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  border: 1px solid rgba(223,243,255,.8); box-shadow: 0 0 24px rgba(223,243,255,.5), inset 0 0 24px rgba(223,243,255,.3);
-  transform: translate(-50%, -50%) scale(.6); opacity: 0; animation: wave 1.5s cubic-bezier(.1,.7,.2,1) forwards; }
-@keyframes wave { 10% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; } }
+  border: 1px solid rgba(223,243,255,.55); transform: translate(-50%, -50%) scale(.92); opacity: 0;
+  animation: wave 2.8s cubic-bezier(.16,.6,.3,1) forwards; }
+@keyframes wave { 12% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ring .s { fill: #fff; transition: opacity .4s; }
 .ring .h { fill: none; stroke: #fff; }
@@ -422,7 +418,7 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 .band.open .lab { transform: translate(.35rem, -50%); }
 .band.open .lab i { height: 1.4em; margin-top: .35rem; opacity: 1; }
 .band.here .edge { box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px rgba(223,243,255,.45); }
-.dropportal { position: fixed; inset: 0; z-index: 40; background: #000 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
+.dropportal { position: fixed; inset: 0; z-index: 12; background: #000 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
 @media (max-width: 760px) {
   #pin { top: 2.2rem; right: 2rem; }
   #drop { top: 1.8rem; left: 4.6rem; }

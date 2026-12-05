@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205102201';
-import { Fields } from './fields.js?v=20261205102201';
-import { Phrase, Dream } from './play.js?v=20261205102201';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205102201';
-import { Drop } from './drop.js?v=20261205102201';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205140915';
+import { Fields } from './fields.js?v=20261205140915';
+import { Phrase, Dream } from './play.js?v=20261205140915';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205140915';
+import { Drop } from './drop.js?v=20261205140915';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -554,35 +554,22 @@ const BLOCKS = {
     return ul;
   },
   float: b => {
-    // the floating harp: it leans toward you, catches the light where you
-    // point, and a click spins it and throws rings out through the mirrors
+    // the floating harp: it leans a little toward you, and a click lets
+    // one slow ring go out from it (and, with sound on, one soft string)
     const d = el('div', 'float'); d.style.setProperty('--size', b.size || 46);
-    const tilt = el('div', 'tilt'), im = el('img'), sheen = el('div', 'sheen');
+    const tilt = el('div', 'tilt'), im = el('img');
     im.src = b.src; im.alt = b.alt || ''; im.draggable = false;
-    sheen.style.setProperty('--src', `url("${new URL(b.src, location.href).href}")`);   // absolute: a url() in a variable resolves against the stylesheet
-    tilt.append(im, sheen); d.append(tilt);
+    tilt.append(im); d.append(tilt);
     d.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
       const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      d.style.setProperty('--rx', (-y * 38).toFixed(2) + 'deg'); d.style.setProperty('--ry', (x * 38).toFixed(2) + 'deg');
-      d.style.setProperty('--mx', ((x + .5) * 100).toFixed(1) + '%'); d.style.setProperty('--my', ((y + .5) * 100).toFixed(1) + '%');
+      d.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg'); d.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg');
     });
     d.addEventListener('pointerleave', () => { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); });
-    let turn = 0, dir = 1;
     d.addEventListener('click', () => {
-      dir = -dir; turn += dir * (360 + 180 * Math.floor(Math.random() * 2));
-      tilt.style.setProperty('--turn', turn + 'deg');
-      d.classList.add('kick'); clearTimeout(d.kt); d.kt = setTimeout(() => d.classList.remove('kick'), 1300);
-      const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      for (let k = 0; k < 3; k++) {
-        const w = el('i', 'wave'); w.style.animationDelay = k * 140 + 'ms';
-        d.append(w); setTimeout(() => w.remove(), 1700 + k * 140);
-      }
-      fields.burst(cx, cy);
-      setTimeout(() => fields.burst(cx + (Math.random() - .5) * r.width, cy + (Math.random() - .5) * r.height), 260);
-      if (HARP.on) {                                      // with sound on, it strums as it turns
-        const root = Math.floor(Math.random() * 8);
-        [0, 4, 7, 12, 16].forEach((st, i) => setTimeout(() => HARP.strike(Math.min(24, root + st), 0.5 - i * 0.05), i * 70));
-      }
+      d.classList.add('press'); clearTimeout(d.kt); d.kt = setTimeout(() => d.classList.remove('press'), 420);
+      const w = el('i', 'wave'); d.append(w); setTimeout(() => w.remove(), 2900);
+      if (HARP.on) HARP.strike(PAGE.string ?? 0, 0.32);
     });
     return d;
   },
