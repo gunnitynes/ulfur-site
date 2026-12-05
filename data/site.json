@@ -23,10 +23,6 @@
     "to": "works"
    },
    {
-    "label": "Resonance",
-    "to": "resonance"
-   },
-   {
     "label": "Twitter",
     "to": "https://twitter.com/ulfur_"
    },
@@ -197,7 +193,7 @@
     },
     {
      "type": "small",
-     "text": "[◦ play it](#play)"
+     "text": "[play it](#play)"
     },
     {
      "type": "small",
@@ -252,17 +248,13 @@
    "layout": "play",
    "drone": false,
    "backdrop": {
-    "type": "field",
-    "image": "",
+    "type": "cymatics",
+    "image": "images/quarry.jpg",
     "params": {
-     "lines": 34,
-     "radius": 0.5,
-     "thickness": 0.8,
-     "idle": 0.08,
-     "drift": 0.2,
-     "color": "#c9a27a",
-     "bg": "#050406",
-     "image": 0
+     "plate": 1.05,
+     "plateY": -0.35,
+     "bright": 0.5,
+     "image": 0.35
     }
    },
    "blocks": [
@@ -277,7 +269,21 @@
     {
      "type": "instrument",
      "xray": 0.12,
-     "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase and leave it in a link for someone."
+     "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase and leave it in a link for someone.",
+     "photo": true
+    },
+    {
+     "type": "resonator"
+    },
+    {
+     "type": "small",
+     "width": "half",
+     "text": "The Segulharpa can take outside sound into its strings. This page does the same: choose a sound and the 25 strings will answer whatever is near their pitch. Each magnet you see is a string."
+    },
+    {
+     "type": "small",
+     "width": "half",
+     "text": "The microphone stays in your browser. Nothing is recorded or sent anywhere. Headphones keep the strings from feeding back into themselves — or don’t use them, and let the room join in."
     }
    ],
    "blurb": "play the harp",
@@ -578,7 +584,8 @@
    "blurb": "outside sound through 25 strings",
    "lens": {
     "slices": 5
-   }
+   },
+   "hidden": true
   }
  ]
 }

@@ -9,10 +9,21 @@
    harmonic their magnet chose, and the red lights of the drivers.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261205095324';
-import { Phrase, Tape, Dream, Midi } from './play.js?v=20261205095324';
+import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261205102201';
+import { Phrase, Tape, Dream, Midi } from './play.js?v=20261205102201';
 
 const TAU = Math.PI * 2;
+
+/* The real instrument, photographed in the quarry (images/quarry.jpg).
+   FACE is its disc cut out of that photo; the 25 sensors are where the
+   photo's dots are (disc units, y down, left to right), and DISC is where
+   the disc sits in the full photo, so the playable one can sit exactly on it. */
+export const FACE = {
+  src: 'images/segulharpa-face.jpg',
+  sensors: [[-0.5812, 0.4889, 0], [-0.4988, 0.4789, 1], [-0.5114, 0.5645, 0], [-0.4311, 0.5451, 1], [-0.4378, 0.6285, 0], [-0.354, 0.6018, 1], [-0.3505, 0.6809, 0], [-0.2614, 0.7274, 0], [-0.1963, 0.6769, 1], [-0.1644, 0.7584, 0], [-0.1049, 0.7002, 1], [-0.0675, 0.7778, 0], [0.0353, 0.7875, 0], [0.0766, 0.7089, 1], [0.1361, 0.7759, 0], [0.1705, 0.6967, 1], [0.235, 0.7545, 0], [0.2615, 0.6703, 1], [0.33, 0.7216, 0], [0.4211, 0.6809, 0], [0.4202, 0.5881, 1], [0.5044, 0.6227, 0], [0.4954, 0.5293, 1], [0.582, 0.5548, 0], [0.6479, 0.4792, 0]],   // x, y, silver
+  hole: { x: 0.033, y: -0.05, r: 0.075 },
+};
+export const DISC = { photo: 'images/quarry.jpg', w: 2400, h: 1598, cx: 1204.4, cy: 833.9, r: 257.9 };
 
 export class Instrument {
   constructor(host, opts = {}) {
@@ -28,6 +39,11 @@ export class Instrument {
     this.readout = document.createElement('div'); this.readout.className = 'readout';
     host.append(this.readout);
     this.geo();
+    if (opts.photo) {                       // the photographed disc, exactly
+      this.photo = new Image(); this.photo.src = FACE.src;
+      this.sensors = FACE.sensors.map(([x, y, sv]) => ({ x, y, silver: !!sv, a: Math.atan2(y, x) }));
+      this.hole = FACE.hole;
+    }
     new ResizeObserver(() => this.resize()).observe(this.cv);
     const c = this.cv;
     c.addEventListener('pointerdown', e => this.down(e));
@@ -59,7 +75,7 @@ export class Instrument {
     const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (!W || !H || (W === this.W && H === this.H)) return;
     this.cv.width = this.W = W; this.cv.height = this.H = H; this.dpr = dpr;
-    this.R = Math.min(W, H) * 0.47; this.cx = W / 2; this.cy = H / 2;
+    this.R = Math.min(W, H) * (this.photo ? 0.5 : 0.47); this.cx = W / 2; this.cy = H / 2;
     this.wood = woodTexture(Math.round(this.R * 2));
   }
 
@@ -69,7 +85,7 @@ export class Instrument {
     return [((e.clientX - r.left) * this.dpr - this.cx) / this.R, ((e.clientY - r.top) * this.dpr - this.cy) / this.R];
   }
   hit(x, y, slack = 1.7) {
-    let best = -1, bd = 0.055 * slack;
+    let best = -1, bd = (this.photo ? 0.034 : 0.055) * slack;      // the photo's dots sit close together
     this.sensors.forEach((p, s) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = s; } });
     return best;
   }
@@ -80,7 +96,8 @@ export class Instrument {
     this.cv.setPointerCapture?.(e.pointerId);
     Dream.human();
     const [x, y] = this.local(e);
-    const hole = Math.hypot(x, y + 0.12) < 0.075, s0 = this.hit(x, y);
+    const H = this.hole || { x: 0, y: -0.12, r: 0.075 };
+    const hole = Math.hypot(x - H.x, y - H.y) < H.r, s0 = this.hit(x, y);
     if (!hole && s0 < 0) return;                            // bare wood: nothing to play
     if (!HARP.on) await this.o.soundOn?.();
     if (hole) {                                             // the sound hole: brake
@@ -130,6 +147,7 @@ export class Instrument {
     g.clearRect(0, 0, this.W, this.H);
     const E = HARP.glow, X = Math.min(1, this.xray + HARP.level * 0.45);
 
+    if (this.photo) return this.drawPhoto(g, R, t, E, X);
     // shadow under the disc
     g.save(); g.translate(this.cx, this.cy);
     g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = R * 0.12; g.shadowOffsetY = R * 0.05;
@@ -216,6 +234,65 @@ export class Instrument {
   }
 }
 
+/* the photographed face: the wood is the photo itself; what is drawn on top
+   is only light: the glow of a sounding sensor, a ring under a finger, the
+   harmonics climbed, and (in x-ray) the strings inside */
+Instrument.prototype.drawPhoto = function (g, R, t, E, X) {
+  g.save(); g.translate(this.cx, this.cy);
+  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+  if (this.photo.complete && this.photo.naturalWidth) {
+    g.globalAlpha = 1 - X * 0.8; g.drawImage(this.photo, -R, -R, R * 2, R * 2); g.globalAlpha = 1;
+  }
+  if (X > 0.02) {
+    g.globalCompositeOperation = 'lighter';
+    this.sensors.forEach((p, s) => {
+      const e = Math.min(1, E[s]), h = HARP.harm[s] || 1;
+      const x0 = p.x * R, y0 = p.y * R, x1 = p.x * -0.2 * R, y1 = -0.92 * R;   // up through the body to the far rim
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+      const A = e * 0.028 * R * Math.cos(t * (1.2 + s * 0.18) * TAU + s * 1.7);
+      g.beginPath();
+      for (let k = 0; k <= 48; k++) { const u = k / 48, dd = A * Math.sin(Math.PI * h * u); const px = x0 + dx * u + nx * dd, py = y0 + dy * u + ny * dd; k ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.strokeStyle = `rgba(220,235,255,${X * (0.16 + e * 0.8)})`; g.lineWidth = (0.6 + e * 1.6) * this.dpr; g.stroke();
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+  if (this.flash && performance.now() - this.flash < 400) {
+    const H = this.hole; g.fillStyle = `rgba(255,255,255,${0.3 * (1 - (performance.now() - this.flash) / 400)})`;
+    g.beginPath(); g.arc(H.x * R, H.y * R, H.r * 1.3 * R, 0, TAU); g.fill();
+  }
+  const held = new Map(); for (const p of this.pointers.values()) held.set(p.s, p);
+  g.globalCompositeOperation = 'lighter';
+  this.sensors.forEach((p, s) => {
+    const x = p.x * R, y = p.y * R, r = 0.02 * R, e = Math.min(1, E[s]);
+    const on = held.has(s) || HARP.press[s] > 0;
+    const glow = Math.max(e, on ? 0.55 : 0, s === this.hover ? 0.25 : 0);
+    if (glow > 0.01) {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r * (2 + glow * 4));
+      gr.addColorStop(0, `rgba(235,245,255,${0.55 * glow + 0.25})`); gr.addColorStop(0.35, `rgba(200,230,255,${0.35 * glow})`); gr.addColorStop(1, 'rgba(200,230,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * (2 + glow * 4), 0, TAU); g.fill();
+    }
+  });
+  g.globalCompositeOperation = 'source-over';
+  this.sensors.forEach((p, s) => {
+    const x = p.x * R, y = p.y * R, r = 0.02 * R;
+    const on = held.has(s) || HARP.press[s] > 0;
+    if (s === this.hover && !on) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = this.dpr; g.beginPath(); g.arc(x, y, r * 1.6, 0, TAU); g.stroke(); }
+    if (on) {
+      const h = HARP.harm[s] || 1;
+      g.strokeStyle = 'rgba(223,243,255,.95)'; g.lineWidth = 1.3 * this.dpr;
+      g.beginPath(); g.arc(x, y, r * 1.5, 0, TAU); g.stroke();
+      for (let k = 0; k < h; k++) { const aa = -Math.PI / 2 + (k - (h - 1) / 2) * 0.42; g.beginPath(); g.arc(x, y, r * 2.4, aa - 0.14, aa + 0.14); g.stroke(); }
+    }
+  });
+  g.restore();
+  const s = this.last;
+  if (s >= 0) {
+    const h = HARP.harm[s] || 1, f = HARP.freqs[s] * h;
+    const txt = `string ${String(s + 1).padStart(2, '0')} · ${HARP.freqs[s].toFixed(1)} Hz · harmonic ${h} → ${f.toFixed(0)} Hz`;
+    if (txt !== this._rt) { this.readout.textContent = txt; this._rt = txt; }
+  }
+};
+
 function forceOf(e) { return e.pointerType !== 'mouse' && e.pressure && e.pressure !== 0.5 ? e.pressure : (e.shiftKey ? 0.5 : 0); }
 
 /* walnut, top-down: planks with long grain, oiled */
@@ -263,7 +340,7 @@ export function instrumentBlock(b, ctx) {
   const wrap = document.createElement('div'); wrap.className = 'instrument';
   const stage = document.createElement('div'); stage.className = 'surface-wrap';
   wrap.append(stage);
-  const inst = new Instrument(stage, { xray: b.xray ?? 0.35, soundOn: ctx.soundOn });
+  const inst = new Instrument(stage, { xray: b.photo ? 0 : (b.xray ?? 0.35), soundOn: ctx.soundOn, photo: !!b.photo });
   const bar = document.createElement('div'); bar.className = 'reso controls';
   const B = (label, title) => { const x = document.createElement('button'); x.textContent = label; x.title = title || ''; bar.append(x); return x; };
 

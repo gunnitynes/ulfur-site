@@ -169,3 +169,9 @@ The strings are replaced by a **dropdown** (`js/drop.js`) under the home dot in 
 ## Versioned files (important)
 
 GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a visitor could get the new page with an older script. That once hid all the content. Now every script and stylesheet address carries one version (`?v=…`), and **`./tools/stamp.sh` must be run before committing any change to `js/`, `css/`, `index.html` or the studio**. Content edits from the studio (data/site.json, media) need nothing: the site always checks whether site.json changed. Startup also shows the page even if one extra (sound, keys, menu) fails.
+
+## Round 8 — the harp in the quarry
+
+- **Play** sits on the quarry photograph (images/quarry.jpg), scaled so the disc is large and centred. The playable instrument lies exactly over the photographed disc: its face *is* the photo (`images/segulharpa-face.jpg`, cut from quarry.jpg), and its 25 sensors are the photo's 15 copper and 10 silver dots (`FACE` / `DISC` in js/instrument.js). Light is drawn on top: a sounding dot glows, a held one gets a ring and a tick per harmonic, and x-ray shows the strings. The big copper dot in the middle is not a sensor; the teardrop is the brake.
+- **Resonance is now the second tab on Play.** The photo sinks back, the sand gathers on a plate centred on the disc, and the three sources and the slider appear. The Resonance page is hidden and off the menu; old `#resonance` links open Play on that tab. Its texts moved to the Play page (a `small` block mentioning outside sound or the microphone shows on the resonance tab).
+- **Segulharpa / Arborescence panes** are centred and wider, with centred text and no numbers. A short line (like "play it") is a round button.

@@ -467,29 +467,76 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 .leaf.mini a { border: 0; }
 @media (max-width: 760px) { .leaf { width: auto; padding: 2rem 2rem 2.2rem; } .leaf.mini { padding-left: 4.6rem; } .leaf.mini::before { width: 3.6rem; } }
 
-/* ── PLAY: header · instrument · footer, all on one screen ── */
-.playroom { height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.2rem; padding: 2.4rem 12rem 2.2rem; box-sizing: border-box; text-shadow: 0 0 16px rgba(0,0,0,.7); }
-.phead { text-align: center; max-width: 64rem; margin: 0 auto; }
+/* ── PLAY: the quarry, and the harp standing in it ── */
+.playroom { position: relative; height: 100svh; overflow: hidden; }
+.playroom .quarry { position: absolute; max-width: none; display: block; user-select: none; pointer-events: none; transition: opacity 1s ease, filter 1s ease; }
+.playroom .vignette { position: absolute; inset: 0; pointer-events: none; transition: opacity 1s;
+  background: radial-gradient(circle at var(--dx, 50%) var(--dy, 50%), transparent calc(var(--dr, 20vh) * 1.05), rgba(5,6,10,.28) calc(var(--dr, 20vh) * 2.2), rgba(5,6,10,.6) 100%),
+              linear-gradient(to bottom, rgba(5,6,10,.45), transparent 26%, transparent 74%, rgba(5,6,10,.55)); }
+.pdisc { position: absolute; z-index: 3; border-radius: 50%; }
+.pdisc .surface-wrap { width: 100%; height: 100%; margin: 0; }
+.pdisc .surface { width: 100%; height: 100%; }
+.pdisc .readout { position: absolute; left: 50%; top: calc(100% + 1rem); transform: translateX(-50%); white-space: nowrap; margin: 0; font-size: 1rem; text-shadow: 0 0 12px rgba(0,0,0,.8); pointer-events: none; }
+/* the words, as on the Resonance page: a giant word, a few lines under it */
+.phead { position: absolute; inset: 0; pointer-events: none; z-index: 2; text-shadow: 0 0 18px rgba(0,0,0,.55); }
 .phead .blk { margin: 0; max-width: none; }
-.phead .text { font: 400 1.2rem/1.3 'Space Mono', monospace; letter-spacing: .28em; text-transform: uppercase; }
-.phead .text b { font: 700 clamp(2.6rem, 3.2vw, 4.2rem)/1 Karla, sans-serif; letter-spacing: -.03em; text-transform: none; margin-right: .5rem; }
-.phead .small, .phead .caption { display: block; margin-top: .6rem; font: 1rem/1.5 'Space Mono', monospace; opacity: .7; }
-.phead .caption { margin-top: .3rem; opacity: .5; }
-.phead .caption p { margin: 0; }
-.pmid { position: relative; min-height: 0; }
-/* exactly the disc: the space around it is the field, and clicks there reshape it */
-.pmid .surface-wrap { position: absolute; top: 0; left: 50%; height: 100%; width: auto; aspect-ratio: 1; max-width: 100%; margin: 0; transform: translateX(-50%); }
-.pmid .surface { width: 100%; height: 100%; }
-.pmid .readout { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; pointer-events: none; }
-.pfoot { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
-.pfoot .controls { margin: 0; justify-content: center; gap: .8rem 1.7rem; font-size: 1.05rem; }
-@media (min-width: 1100px) { .pfoot .controls { flex-wrap: nowrap; white-space: nowrap; } }
-.pfoot .status, .pfoot .caption { font: 1.05rem 'Space Mono', monospace; opacity: .6; min-height: 1.3em; text-align: center; }
-.pfoot select { font: 1.1rem 'Space Mono', monospace; background: rgba(0,0,0,.4); color: #fff; border: 1px solid var(--line); padding: .2rem .4rem; }
-.pfoot button:disabled { opacity: .3; cursor: default; }
-body[data-layout="play"] #pin { opacity: .5; }
+.ptitle { position: absolute; left: calc(9rem + 2vw); top: 7vh; font: 400 1.1rem/1 'Space Mono', monospace; letter-spacing: .3em; text-transform: uppercase; }
+.ptitle b { display: block; font: 700 clamp(6rem, 11vw, 18rem)/.8 Karla, sans-serif; letter-spacing: -.06em; text-transform: none; margin-bottom: 1.4rem; }
+.phead .small { position: absolute; left: calc(9rem + 2vw + .5rem); top: calc(7vh + clamp(6rem, 11vw, 18rem) * .8 + 5.4rem); max-width: 30rem; font: 1.15rem/1.6 'Space Mono', monospace; transition: opacity .6s; }
+.phead .for-resonance ~ .for-resonance { left: auto; top: auto; right: 2.6rem; bottom: 7.4rem; max-width: 26rem; text-align: right; font-size: 1rem; opacity: .6; }
+.playroom[data-mode="play"] .for-resonance, .playroom[data-mode="resonance"] .for-play { opacity: 0 !important; }
+/* the two ways to play */
+.ptabs { position: absolute; left: calc(9rem + 2vw); bottom: 3.4rem; z-index: 6; display: flex; gap: .4rem; }
+.ptabs button { font: 1rem 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; padding: .7rem 1.3rem; border: 1px solid rgba(255,255,255,.35); border-radius: 99px; background: rgba(5,6,10,.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: .75; transition: opacity .3s, background .3s, border-color .3s; }
+.ptabs button:hover { opacity: 1; }
+.ptabs button.on { opacity: 1; background: rgba(255,255,255,.92); color: #07070b; border-color: #fff; text-shadow: none; }
+.pctl { transition: opacity .6s; }
+.playroom[data-mode="play"] .pctl.resonance, .playroom[data-mode="resonance"] .pctl.play { opacity: 0; pointer-events: none; visibility: hidden; }
+.pctl.play { position: absolute; left: 50%; bottom: 3.2rem; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: .6rem; width: max-content; max-width: calc(100vw - 2 * (9rem + 2vw) - 22rem); }
+.pctl.play .controls { margin: 0; justify-content: center; gap: .6rem; font-size: 1rem; }
+.pctl.play .controls button, .pctl.play .controls label { font: 1rem 'Space Mono', monospace; letter-spacing: .16em; text-transform: uppercase; padding: .55rem 1.1rem; border: 1px solid rgba(255,255,255,.3); border-radius: 99px; background: rgba(5,6,10,.32); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-shadow: none; }
+.pctl.play .controls button:hover { border-color: #fff; }
+.pctl.play .controls button.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 18px rgba(223,243,255,.35); }
+.pctl.play .controls button:disabled { opacity: .35; cursor: default; }
+.pctl.play .controls input[type=range] { width: 8rem; }
+.pctl.play select { font: 1rem 'Space Mono', monospace; background: transparent; color: #fff; border: 0; }
+.pctl.play .status { font: 1rem 'Space Mono', monospace; opacity: .65; min-height: 1.2em; text-shadow: 0 0 12px rgba(0,0,0,.8); }
+.pctl.resonance .console { bottom: 3rem; gap: 3.6rem; }
+.pctl.resonance .src .ico { width: 6.2rem; height: 6.2rem; }
+/* resonance: the photo sinks back and the sand rises round the disc */
+.playroom[data-mode="resonance"] .quarry { opacity: .22; filter: saturate(.7); }
+.playroom[data-mode="resonance"] .vignette { opacity: .5; }
+body[data-layout="play"] #pin { opacity: .7; }
 @media (max-width: 760px) {
-  .playroom { height: auto; min-height: 100svh; padding: 7rem 1.6rem 9rem; grid-template-rows: auto auto auto; }
-  .pmid .surface-wrap { position: relative; left: 0; transform: none; width: 100%; height: auto; aspect-ratio: 1; }
-  .phead .small { font-size: .95rem; }
+  .ptitle { left: 2.2rem; top: 7.4rem; }
+  .ptitle b { font-size: 17vw; margin-bottom: 1rem; }
+  .phead .small { left: 2.2rem; right: 2.2rem; top: calc(7.4rem + 17vw * .8 + 3.6rem); font-size: .95rem; max-width: none; }
+  .phead .for-resonance ~ .for-resonance { display: none; }
+  .ptabs { left: 50%; transform: translateX(-50%); bottom: auto; top: 7.6rem; right: auto; }
+  .ptitle { display: none; }
+  .phead .small { top: 11.4rem; }
+  .pctl.play { bottom: 2.2rem; max-width: calc(100vw - 2rem); width: auto; }
+  .pctl.play .controls { gap: .4rem; }
+  .pctl.play .controls button, .pctl.play .controls label { padding: .45rem .8rem; font-size: .85rem; letter-spacing: .1em; }
+  .pctl.resonance .console { gap: 1.4rem; flex-direction: column; align-items: center; bottom: 2rem; }
+  .pctl.resonance .src .ico { width: 4.8rem; height: 4.8rem; }
+  .pdisc .readout { display: none; }
 }
+
+/* ── ORBIT, round 8: the panes stand in the middle, wider, text centred;
+      a short line (like "play it") is a real button ── */
+.flow > .leaf { align-self: center; margin-left: auto !important; margin-right: auto !important; }
+.leaf { width: min(56rem, 88vw); padding: 3rem 4rem 3.3rem; text-align: center; }
+.leaf .no { display: none; }
+.leaf.mini { width: auto; padding: 0; background: none; border: 0; }
+.leaf.mini::before { display: none; }
+.leaf.mini > .blk { font: 1.15rem 'Space Mono', monospace; letter-spacing: .3em; text-transform: uppercase; text-shadow: none; }
+.leaf.mini a { display: inline-block; padding: 1.5rem 3.6rem; border: 1px solid rgba(255,255,255,.75); border-radius: 99px;
+  background: rgba(6,7,12,.35); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transition: background .35s, color .35s, box-shadow .35s, transform .35s cubic-bezier(.2,.8,.2,1); }
+.leaf.mini a:hover { background: #fff; color: #07070b; box-shadow: 0 0 40px rgba(223,243,255,.45); transform: scale(1.04); }
+@media (max-width: 760px) { .leaf { width: auto; padding: 2.2rem 2rem 2.4rem; } .leaf.mini { padding: 0; } .leaf.mini a { padding: 1.3rem 2.6rem; } }
+.pctl.play { pointer-events: none; }
+.pctl.play > * { pointer-events: auto; }
+.ptabs { z-index: 7; }
+@media (max-width: 760px) { .pctl.play { left: 1rem; right: 1rem; transform: none; width: auto; max-width: none; } }

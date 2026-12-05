@@ -6,15 +6,16 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205095324';
-import { Fields } from './fields.js?v=20261205095324';
-import { Phrase, Dream } from './play.js?v=20261205095324';
-import { instrumentBlock } from './instrument.js?v=20261205095324';
-import { Drop } from './drop.js?v=20261205095324';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205102201';
+import { Fields } from './fields.js?v=20261205102201';
+import { Phrase, Dream } from './play.js?v=20261205102201';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205102201';
+import { Drop } from './drop.js?v=20261205102201';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const KEYROWS = 'zxcvbnmasdfghjklqwertyuio'; // 25 keys, low → high
+let playMode = 'play', placePlay = null;
 let SITE = null, PAGE = null, fields = null, nav = null, rings = [], instruments = [], rafOn = false, viaPortal = false, portalDone = null;
 let magnets = [], drifts = [], strings = null;
 const page = $('#page');
@@ -70,7 +71,8 @@ function slugFromHash() {
 }
 
 async function route(first = false, keepScroll = false) {
-  const slug = slugFromHash();
+  let slug = slugFromHash();
+  if (slug === 'resonance' && SITE.pages.find(p => p.slug === 'resonance')?.hidden && !PREVIEW) { playMode = 'resonance'; history.replaceState(null, '', '#play'); slug = 'play'; }
   let next = SITE.pages.find(p => p.slug === slug && (!p.hidden || PREVIEW)) || SITE.pages[0];
   const changed = next !== PAGE;
   const wasLens = fields.type === 'kaleidoscope';
@@ -215,6 +217,7 @@ function render() {
     page.append(wrap);
   }
   requestAnimationFrame(() => { placeGlass(); wireFeed(); measure(); });
+  if (L === 'play') setPlayMode(playMode); else placePlay = null;
   document.fonts?.ready.then(() => requestAnimationFrame(measure));
   if (PREVIEW) page.querySelectorAll('[data-bi]').forEach(n => n.addEventListener('click', e => {
     if (e.target.closest('a,button,.face,.float,iframe')) return;
@@ -246,7 +249,7 @@ const LAYOUTS = {
       let node = mk(b, i); if (!node) continue;
       if (['text', 'small', 'mono'].includes(b.type)) {
         const short = node.textContent.trim().length < 60;
-        node = leafOf(node, b.type, short ? 0 : ++leaves);
+        node = leafOf(node, b.type);
         if (short) node.classList.add('mini');
       }
       else if (b.type === 'image') node.classList.add('pic');
@@ -282,20 +285,56 @@ const LAYOUTS = {
     return wrap;
   },
 
-  /* PLAY — the instrument fills the middle of the screen; the words sit
-     in a header above it and every control in a footer below it */
+  /* PLAY — the quarry photograph, and the instrument sitting exactly where
+     it stands in it, playable. A giant word and a few lines above, the
+     controls below; RESONANCE is the second way to play it: outside sound
+     sent through the strings, with the sand on its plate around the disc. */
   play(P) {
-    const wrap = el('div', 'playroom');
-    const head = el('header', 'phead'), mid = el('div', 'pmid'), foot = el('footer', 'pfoot');
+    const wrap = el('div', 'playroom'); wrap.dataset.mode = playMode;
+    const photo = el('img', 'quarry'); photo.src = DISC.photo; photo.alt = ''; photo.setAttribute('aria-hidden', 'true');
+    const vig = el('div', 'vignette');
+    const disc = el('div', 'pdisc');
+    const head = el('header', 'phead'), foot = el('footer', 'pfoot');
+    const tabs = el('div', 'ptabs');
+    const tab = (m, label) => { const t = button(label); t.dataset.m = m; t.onclick = () => setPlayMode(m); tabs.append(t); return t; };
+    tab('play', 'play'); tab('resonance', 'resonance');
+    const playCtl = el('div', 'pctl play'), resoCtl = el('div', 'pctl resonance');
+    let titled = false;
     (P.blocks || []).forEach((b, i) => {
       if (b.type === 'space') return;
+      if (b.type === 'resonator') { resoCtl.append(resonator(b)); return; }
       const n = mk(b, i); if (!n) return;
-      if (b.type !== 'instrument') { head.append(n); return; }
-      mid.append(n.querySelector('.surface-wrap'));
-      const cap = n.querySelector('.caption'); if (cap) head.append(cap);   // words above,
-      foot.append(...n.children);                         // controls below
+      if (b.type === 'instrument') {
+        disc.append(n.querySelector('.surface-wrap'));
+        n.querySelector('.caption')?.remove();
+        playCtl.append(...n.children);
+        return;
+      }
+      if (b.type === 'text' && !titled) { titled = true; n.classList.add('ptitle'); head.append(n); return; }
+      n.classList.add(/resonance|outside sound|microphone/i.test(n.textContent) ? 'for-resonance' : 'for-play');
+      head.append(n);
     });
-    wrap.append(head, mid, foot);
+    foot.append(tabs, playCtl, resoCtl);
+    wrap.append(photo, vig, disc, head, foot);
+    // the photo is scaled so the disc is a good size, and placed so the disc is
+    // in the middle of the screen; the playable disc is laid exactly on it
+    const place = () => {
+      const W = innerWidth, H = innerHeight, phone = W < 760;
+      const D = phone ? Math.min(W * 0.78, H * 0.38) : Math.min(H * 0.5, W * 0.4);
+      const s = Math.max(D / (2 * DISC.r), W / DISC.w, H / DISC.h);
+      const want = phone ? [W / 2, H * 0.47] : [W / 2, H * 0.5];
+      const L = Math.min(0, Math.max(W - DISC.w * s, want[0] - DISC.cx * s));
+      const T = Math.min(0, Math.max(H - DISC.h * s, want[1] - DISC.cy * s));
+      Object.assign(photo.style, { width: DISC.w * s + 'px', height: DISC.h * s + 'px', left: L + 'px', top: T + 'px' });
+      const x = L + DISC.cx * s, y = T + DISC.cy * s, r = DISC.r * s;
+      Object.assign(disc.style, { left: x - r + 'px', top: y - r + 'px', width: 2 * r + 'px', height: 2 * r + 'px' });
+      wrap.style.setProperty('--dx', x + 'px'); wrap.style.setProperty('--dy', y + 'px'); wrap.style.setProperty('--dr', r + 'px');
+      // the sand plate (resonance) is centred on the disc, a little larger
+      const m = Math.min(W, H);
+      Object.assign(fields.cur, { plateX: (x / W - 0.5) * 2, plateY: -(y / H - 0.5) * 2, plate: (r * 1.55) / (m / 2) });
+    };
+    placePlay = place;
+    requestAnimationFrame(place);
     return wrap;
   },
 
@@ -318,10 +357,16 @@ const LAYOUTS = {
   },
 };
 
-/* text on a leaf: a plain pane of smoked glass, a hairline and a number */
-function leafOf(node, kind, no) {
+function setPlayMode(m) {
+  playMode = m;
+  page.querySelector('.playroom')?.setAttribute('data-mode', m);
+  page.querySelectorAll('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+}
+addEventListener('resize', () => PAGE?.layout === 'play' && placePlay?.());
+
+/* text on a leaf: a plain pane of smoked glass with a hairline, centred */
+function leafOf(node, kind) {
   const d = el('div', 'leaf ' + kind);
-  if (no) d.append(html('span', 'no', String(no).padStart(2, '0')));
   d.append(node);
   d.addEventListener('pointerenter', () => HARP.on && HARP.strike((PAGE.string ?? 0) + (+node.dataset.bi % 5), 0.12));
   return d;

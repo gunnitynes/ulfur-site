@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261205095324';
+import { HARP, STRINGS } from './harp.js?v=20261205102201';
 
 const HEAD = `#version 300 es
 precision highp float;
