@@ -61,11 +61,17 @@ export class Slits {
   }
   setMode(mode) {
     this.mode = mode; this.host.dataset.mode = mode;
+    document.documentElement.classList.remove('nav-open');
     if (this.armed) this._close(this.armed);
   }
 
-  _open(o) { o.el.classList.add('open'); this.onHover?.(o, null); }
-  _close(o) { o.el.classList.remove('open'); if (this.armed === o) this.armed = null; this.onHover?.(null, o); }
+  _open(o) { o.el.classList.add('open'); this._push(); this.onHover?.(o, null); }
+  _close(o) { o.el.classList.remove('open'); if (this.armed === o) this.armed = null; this._push(); this.onHover?.(null, o); }
+  /** at the edge, an open string pushes the page aside (the CSS moves it by the same distance the string opens) */
+  _push() {
+    const on = this.mode === 'dock' && this.items.some(o => o.el.classList.contains('open'));
+    document.documentElement.classList.toggle('nav-open', on);
+  }
 
   /** the slit sweeps open into the whole screen, and the page is behind it */
   enter(o) {
