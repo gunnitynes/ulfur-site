@@ -298,12 +298,12 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 .vtitle { position: fixed; left: 9rem; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; z-index: 0; }
 .vtitle p { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 min(22vh, calc(166vh / var(--n, 8)))/.8 Karla, sans-serif; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.55); white-space: nowrap; }
 .vtitle b { font-weight: 700; }
-.filings { font: 400 clamp(2.6rem, 3.05vw, 5.2rem)/1.18 Karla, sans-serif; letter-spacing: -.015em; text-shadow: 0 0 30px rgba(0,0,0,.6); }
+.filings { font: 400 clamp(2.8rem, 3.7vw, 6.4rem)/1.16 Karla, sans-serif; letter-spacing: -.015em; text-shadow: 0 0 30px rgba(0,0,0,.6); }
 .filings p + p { margin-top: .8em; }
 .filings .brk { display: block; height: .55em; }
-.filings .w { display: inline-block; transition: transform .7s cubic-bezier(.16,.9,.2,1), color .3s, text-shadow .3s; will-change: transform; }
-.filings .w.nm { color: rgb(255 255 255 / calc(var(--f, 0) * 1.8)); -webkit-text-stroke: 1.1px #fff; text-shadow: none; }
-.filings .w.nm:hover { color: var(--accent); -webkit-text-stroke-color: var(--accent); text-shadow: 0 0 26px rgba(223,243,255,.7); }
+.filings { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.filings .w { display: inline-block; will-change: transform; cursor: grab; touch-action: none; position: relative; }
+.filings .w.held { cursor: grabbing; z-index: 5; }
 .filings i { font-style: italic; }
 .coda { font: 1.3rem/1.65 'Space Mono', monospace; max-width: 50rem; margin: 14vh 0 0 18%; padding-left: 2.4rem; border-left: 1px solid rgba(255,255,255,.35); }
 .mside { position: relative; }
@@ -410,3 +410,6 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
   #slits[data-mode="dock"] .slit .lab { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .slit { animation: none; } }
+
+.manifesto.solo { grid-template-columns: minmax(0, 74vw); }
+@media (max-width: 760px) { .manifesto.solo { display: block; } }

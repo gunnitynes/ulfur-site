@@ -564,7 +564,7 @@ export class Fields {
     addEventListener('pointerdown', e => {
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
-      if (this.type !== 'cymatics' && !e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,.slit')) this.burst(e.clientX, e.clientY);
+      if (this.type !== 'cymatics' && !e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,.slit,.filings .w')) this.burst(e.clientX, e.clientY);
     });
     const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);

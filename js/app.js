@@ -275,7 +275,7 @@ const LAYOUTS = {
       if (b.type === 'small') n.classList.add('coda');
       left.append(n);
     });
-    wrap.append(left, right);
+    wrap.append(left); if (right.children.length) wrap.append(right); else wrap.classList.add('solo');
     return wrap;
   },
 
@@ -358,21 +358,78 @@ addEventListener('pointermove', e => { mouseXY = [e.clientX, e.clientY]; }, { pa
 function measure() {
   page.querySelectorAll('.disc').forEach(fitDisc);
   drifts.forEach(d => { d.el.style.translate = ''; const r = d.el.getBoundingClientRect(); d.y0 = r.top + scrollY + r.height / 2; });
-  magnets = [...page.querySelectorAll('.filings .w')].map(w => { const r = w.getBoundingClientRect(); return { w, x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, on: false }; });
+  const ws = [...page.querySelectorAll('.filings .w')];
+  ws.forEach(w => { w.style.transform = ''; });          // measure where each word rests
+  magnets = ws.map(w => {
+    const r = w.getBoundingClientRect();
+    const m = { w, x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, ox: 0, oy: 0, vx: 0, vy: 0, r: 0, vr: 0, mx: 0, my: 0, mr: 0, drag: null, on: false };
+    w._m = m; return m;
+  });
 }
+
+/* throwing words: grab one, fling it, and it drifts slowly home */
+page.addEventListener('pointerdown', e => {
+  const w = e.target.closest?.('.filings .w'); if (!w || !w._m) return;
+  e.preventDefault();
+  const m = w._m;
+  w.setPointerCapture?.(e.pointerId);
+  m.drag = { id: e.pointerId, px: e.clientX, py: e.clientY, t: performance.now() };
+  m.vx = m.vy = m.vr = 0;
+  w.classList.add('held');
+  HARP.on && HARP.strike((w.textContent.length * 7) % STRINGS, 0.12);
+});
+page.addEventListener('pointermove', e => {
+  const w = e.target.closest?.('.filings .w'); const m = w?._m;
+  if (!m?.drag || m.drag.id !== e.pointerId) return;
+  const now = performance.now(), dt = Math.max(1, now - m.drag.t) / 1000;
+  const dx = e.clientX - m.drag.px, dy = e.clientY - m.drag.py;
+  m.ox += dx; m.oy += dy;
+  // keep a smoothed velocity for the throw
+  m.vx = m.vx * 0.5 + (dx / dt) * 0.5; m.vy = m.vy * 0.5 + (dy / dt) * 0.5;
+  m.r += dx * 0.15; m.vr = m.vr * 0.5 + (dx / dt) * 0.08;
+  m.drag.px = e.clientX; m.drag.py = e.clientY; m.drag.t = now;
+});
+const letGo = e => {
+  const w = e.target.closest?.('.filings .w'); const m = w?._m;
+  if (!m?.drag || m.drag.id !== e.pointerId) return;
+  if (performance.now() - m.drag.t > 80) { m.vx = m.vy = 0; }   // held still before letting go: no throw
+  const v = Math.hypot(m.vx, m.vy), cap = 3200;
+  if (v > cap) { m.vx *= cap / v; m.vy *= cap / v; }
+  m.vr = Math.max(-900, Math.min(900, m.vr));
+  m.drag = null; w.classList.remove('held');
+};
+page.addEventListener('pointerup', letGo);
+page.addEventListener('pointercancel', letGo);
+let lastTick = performance.now();
 addEventListener('resize', () => PAGE && requestAnimationFrame(measure));
 function tickLayouts() {
   const mid = scrollY + innerHeight / 2;
   for (const d of drifts) if (d.y0 != null) d.el.style.translate = `0 ${((mid - d.y0) * d.depth).toFixed(1)}px`;
+  const now = performance.now(), dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
   if (magnets.length) {
-    const mx = mouseXY[0], my = mouseXY[1] + scrollY, R = 170;
+    const px = mouseXY[0], py = mouseXY[1] + scrollY, R = 240, PUSH = 64;
+    const k = 2.2, c = 2 * Math.sqrt(k) * 0.82;          // a soft spring: a thrown word swings out, then drifts home
+    const ease = 1 - Math.exp(-dt * 9);
     for (const m of magnets) {
-      const dx = m.x - mx, dy = m.y - my, d = Math.hypot(dx, dy);
-      if (d < R) {
-        const f = (1 - d / R) ** 2, ux = dx / (d + 1e-3), uy = dy / (d + 1e-3);
-        m.w.style.transform = `translate(${(ux * f * 26).toFixed(1)}px, ${(uy * f * 26).toFixed(1)}px) rotate(${(ux * uy * f * 40).toFixed(1)}deg)`;
-        m.w.style.setProperty('--f', f.toFixed(3)); m.on = true;
-      } else if (m.on) { m.w.style.transform = ''; m.w.style.setProperty('--f', 0); m.on = false; }
+      if (!m.drag) {
+        m.vx += (-k * m.ox - c * m.vx) * dt; m.vy += (-k * m.oy - c * m.vy) * dt;
+        m.vr += (-k * m.r - c * m.vr) * dt;
+        m.ox += m.vx * dt; m.oy += m.vy * dt; m.r += m.vr * dt;
+      }
+      // the cursor pushes words away from where they are now
+      let tx = 0, ty = 0, tr = 0;
+      if (!m.drag) {
+        const dx = m.x + m.ox - px, dy = m.y + m.oy - py, d = Math.hypot(dx, dy);
+        if (d < R) {
+          const f = (1 - d / R) ** 2, ux = dx / (d + 1e-3), uy = dy / (d + 1e-3);
+          tx = ux * f * PUSH; ty = uy * f * PUSH; tr = ux * uy * f * 55;
+        }
+      }
+      m.mx += (tx - m.mx) * ease; m.my += (ty - m.my) * ease; m.mr += (tr - m.mr) * ease;
+      const X = m.ox + m.mx, Y = m.oy + m.my, Rot = m.r + m.mr;
+      const moving = Math.abs(X) + Math.abs(Y) + Math.abs(Rot) > 0.05 || Math.abs(m.vx) + Math.abs(m.vy) > 0.5 || m.drag;
+      if (moving) { m.w.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) rotate(${Rot.toFixed(1)}deg)`; m.on = true; }
+      else if (m.on) { m.w.style.transform = ''; m.on = false; m.ox = m.oy = m.r = m.vx = m.vy = m.vr = m.mx = m.my = m.mr = 0; }
     }
   }
   if (strings) {
