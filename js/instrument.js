@@ -9,8 +9,8 @@
    harmonic their magnet chose, and the red lights of the drivers.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS, TUNINGS } from './harp.js';
-import { Phrase, Tape, Dream, Midi } from './play.js';
+import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261205095324';
+import { Phrase, Tape, Dream, Midi } from './play.js?v=20261205095324';
 
 const TAU = Math.PI * 2;
 

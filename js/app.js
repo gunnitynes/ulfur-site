@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js';
-import { Fields } from './fields.js';
-import { Phrase, Dream } from './play.js';
-import { instrumentBlock } from './instrument.js';
-import { Drop } from './drop.js';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205095324';
+import { Fields } from './fields.js?v=20261205095324';
+import { Phrase, Dream } from './play.js?v=20261205095324';
+import { instrumentBlock } from './instrument.js?v=20261205095324';
+import { Drop } from './drop.js?v=20261205095324';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -35,15 +35,15 @@ async function boot() {
   });
   if (PREVIEW) document.body.classList.add('preview');
   try {
-    SITE = await (await fetch('data/site.json', { cache: PREVIEW ? 'no-store' : 'default' })).json();
+    SITE = await (await fetch('data/site.json', { cache: PREVIEW ? 'no-store' : 'no-cache' })).json();   // no-cache: always ask whether it changed
   } catch (e) { page.innerHTML = '<div class="column">The site could not load its data.</div>'; return; }
   applySite();
   addEventListener('hashchange', () => route());
-  route(true);
-  wireSound();
-  wireKeys();
-  wireMenu();
-  maybeGift();
+  // whatever happens below, the page is shown: one failing extra must
+  // never leave the content hidden behind the loading veil
+  const safe = f => { try { const r = f(); r?.catch?.(e => console.error(e)); } catch (e) { console.error(e); } };
+  safe(() => route(true));
+  safe(wireSound); safe(wireKeys); safe(wireMenu); safe(maybeGift);
   document.body.classList.remove('loading');
   if (PREVIEW) {
     addEventListener('message', onStudio);

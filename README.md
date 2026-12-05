@@ -165,3 +165,7 @@ The strings are replaced by a **dropdown** (`js/drop.js`) under the home dot in 
 - **Click effects are per backdrop** (`backdrop.click`: `singularity`, `shatter`, `shape` or `none`). The default depends on the type: parallax (Information) shatters into shards that settle back, field (Play) reshapes the ring of magnets, the sand does nothing, and everything else gets the singularity.
 - **Orbit text** (Segulharpa, Arborescence) sits on numbered panes of smoked glass with a hairline top, instead of circles. Short lines are just words with a hairline drawn out to them.
 - **`play` layout:** the words sit in a header (title, instructions and the instrument's caption), the instrument fills the middle, and every control is in one footer row.
+
+## Versioned files (important)
+
+GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a visitor could get the new page with an older script. That once hid all the content. Now every script and stylesheet address carries one version (`?v=…`), and **`./tools/stamp.sh` must be run before committing any change to `js/`, `css/`, `index.html` or the studio**. Content edits from the studio (data/site.json, media) need nothing: the site always checks whether site.json changed. Startup also shows the page even if one extra (sound, keys, menu) fails.
