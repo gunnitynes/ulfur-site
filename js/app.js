@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205223105';
-import { Fields } from './fields.js?v=20261205223105';
-import { Phrase, Dream } from './play.js?v=20261205223105';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205223105';
-import { Drop } from './drop.js?v=20261205223105';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205223252';
+import { Fields } from './fields.js?v=20261205223252';
+import { Phrase, Dream } from './play.js?v=20261205223252';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205223252';
+import { Drop } from './drop.js?v=20261205223252';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -80,10 +80,12 @@ async function route(first = false, keepScroll = false) {
   if (!first && changed && !(next === SITE.pages[0] || next.keepFloat)) $('#stay').classList.add('gone');
   const wasLens = fields.type === 'kaleidoscope';
   const portal = viaPortal; viaPortal = false;
+  // a page that opens already folded (Works) is never shown as a flat picture
+  const straight = next.fold === false && next.backdrop?.type === 'kaleidoscope';
   if (!first && changed) {
     page.classList.add('out');
     if (portal) await wait(60);
-    else if (wasLens && fields.ok && !next.backdrop?.text) {
+    else if (wasLens && fields.ok && !next.backdrop?.text && !straight) {
       // UNFOLD: the mirrors open out to a single pane while the next picture pours in
       if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
       fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
@@ -92,7 +94,7 @@ async function route(first = false, keepScroll = false) {
   }
   PAGE = next;
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
-  if (changed && !first && !wasLens && !portal) { $('#fields').classList.add('out'); await wait(380); }
+  if (changed && !first && (!wasLens || straight) && !portal) { $('#fields').classList.add('out'); await wait(380); }
   // from a name in the mirrors to that work's own page: the name stays, and
   // the bright hovered copy settles into the page's quieter one
   const carry = !first && PAGE.backdrop?.text && fields.tex2?.type && fields.mix > 0.2;
@@ -148,7 +150,8 @@ function drawOrbs() {
   if (!nav?.ok) return;
   const items = (SITE.site.menu || []).filter(m => m.label && !m.hidden && !/^(https?:|mailto:)/.test(m.to))
     .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && (!x.p.hidden || PREVIEW))
-    .map(({ m, p }) => ({ slug: p.slug, label: m.label, blurb: p.blurb || '', image: p.lens?.image || p.backdrop?.image || 'images/quarry-texture.jpg', slices: p.lens?.slices ?? 6, here: p === PAGE }));
+    .map(({ m, p }) => ({ slug: p.slug, label: m.label, blurb: p.blurb || '', image: p.lens?.image || p.backdrop?.image || 'images/quarry-texture.jpg', slices: p.lens?.slices ?? 6, here: p === PAGE,
+      kal: p.fold === false && p.backdrop?.type === 'kaleidoscope' ? (p.backdrop.params?.slices ?? 24) : 0 }));
   nav.set(items);
   nav.setMode(PAGE.slug === 'index' ? 'home' : 'dock');
   document.body.dataset.page = PAGE.slug;

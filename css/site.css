@@ -548,3 +548,9 @@ body[data-layout="play"] #pin { opacity: .7; }
 #stay.gone { opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
 #stay[data-mode="guest"] .float { pointer-events: none; }
 body.loading #stay { opacity: 0; }
+
+/* the portal for a page that opens already folded: its picture in mirrors */
+.dropportal.kal { background: #000; overflow: hidden; }
+.dropportal .kspin { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; animation: kspin 40s linear infinite; }
+.dropportal .kspin i { position: absolute; inset: 0; background: center / 60% auto repeat; transform-origin: 50% 50%; }
+@keyframes kspin { to { transform: rotate(-360deg); } }

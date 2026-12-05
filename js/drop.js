@@ -68,7 +68,22 @@ export class Drop {
     const top = r.top + bt, bot = innerHeight - r.bottom + bb;
     const p = this.portal = document.createElement('div');
     p.className = 'dropportal';
-    p.style.backgroundImage = `url("${o.image}")`;
+    if (o.kal >= 3) {
+      // a page that opens already folded: the picture arrives in mirrors too,
+      // wedge by wedge, so it is never seen flat
+      const n = 2 * Math.max(1, Math.floor(o.kal)), a = 360 / n;
+      const t = Math.tan(2 * Math.PI / n) * 50;          // wedge edge, % of the half-size
+      p.classList.add('kal');
+      const spin = document.createElement('div'); spin.className = 'kspin';
+      for (let k = 0; k < n; k++) {
+        const w = document.createElement('i');
+        w.style.backgroundImage = `url("${o.image}")`;
+        w.style.clipPath = `polygon(50% 50%, 100% ${50 - t}%, 100% 50%)`;
+        w.style.transform = k % 2 ? `rotate(${(k - 1) * a}deg) scaleY(-1)` : `rotate(${k * a}deg)`;
+        spin.append(w);
+      }
+      p.append(spin);
+    } else p.style.backgroundImage = `url("${o.image}")`;
     document.body.append(p);
     // the picture opens UNDER the home link, menu and links, so they stay put
     // through the whole change; the list folds away as the band takes over
