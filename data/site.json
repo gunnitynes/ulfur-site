@@ -239,7 +239,8 @@
    "lens": {
     "slices": 12
    },
-   "feed": true
+   "feed": true,
+   "keepFloat": true
   },
   {
    "slug": "play",

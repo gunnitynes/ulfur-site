@@ -8,10 +8,10 @@
    ════════════════════════════════════════════════════════════════════ */
 
 export class Drop {
-  constructor(root, { onEnter, onHover, energy } = {}) {
+  constructor(root, { onEnter, onHover, onStart, energy } = {}) {
     this.root = root; this.btn = root.querySelector('#dropbtn'); this.list = root.querySelector('#droplist');
     this.items = []; this.ok = true; this.open = false; this.list.inert = true;
-    this.onEnter = onEnter; this.onHover = onHover; this.energy = energy || (() => 0);
+    this.onEnter = onEnter; this.onHover = onHover; this.onStart = onStart; this.energy = energy || (() => 0);
     this.btn.addEventListener('click', e => { e.stopPropagation(); this.toggle(); });
     addEventListener('pointerdown', e => { if (this.open && !e.target.closest('#drop')) this.toggle(false); }, { passive: true });
     addEventListener('keydown', e => { if (e.key === 'Escape' && this.open) { this.toggle(false); this.btn.focus(); } });
@@ -73,6 +73,7 @@ export class Drop {
     // the picture opens UNDER the home link, menu and links, so they stay put
     // through the whole change; the list folds away as the band takes over
     this.toggle(false);
+    this.onStart?.(o);
     // one unbroken motion: sideways across the width, then open to the full
     // screen, with no stop in between (a single easing over both stages)
     const band = `inset(${top}px ${innerWidth - r.right}px ${bot}px ${r.left}px)`;

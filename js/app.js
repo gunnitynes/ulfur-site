@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205222814';
-import { Fields } from './fields.js?v=20261205222814';
-import { Phrase, Dream } from './play.js?v=20261205222814';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205222814';
-import { Drop } from './drop.js?v=20261205222814';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205223105';
+import { Fields } from './fields.js?v=20261205223105';
+import { Phrase, Dream } from './play.js?v=20261205223105';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205223105';
+import { Drop } from './drop.js?v=20261205223105';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -28,6 +28,8 @@ async function boot() {
     energy: o => HARP.glow[SITE?.pages.find(p => p.slug === o.slug)?.string ?? 0] || 0,
     // resolves once the page has arrived behind the picture, so the picture can let go
     onEnter: o => new Promise(res => { portalDone = res; viaPortal = true; location.hash = o.slug; }),
+    // a page that does not keep the front harp lets it go as the picture opens
+    onStart: o => { const p = SITE.pages.find(p => p.slug === o.slug); if (!(p === SITE.pages[0] || p?.keepFloat)) $('#stay').classList.add('gone'); },
     onHover: (o, prev) => {
       const pg = x => x && SITE.pages.find(p => p.slug === x.slug);
       if (prev && !o) previewPage(pg(prev), false);
@@ -75,6 +77,7 @@ async function route(first = false, keepScroll = false) {
   if (slug === 'resonance' && SITE.pages.find(p => p.slug === 'resonance')?.hidden && !PREVIEW) { playMode = 'resonance'; history.replaceState(null, '', '#play'); slug = 'play'; }
   let next = SITE.pages.find(p => p.slug === slug && (!p.hidden || PREVIEW)) || SITE.pages[0];
   const changed = next !== PAGE;
+  if (!first && changed && !(next === SITE.pages[0] || next.keepFloat)) $('#stay').classList.add('gone');
   const wasLens = fields.type === 'kaleidoscope';
   const portal = viaPortal; viaPortal = false;
   if (!first && changed) {
@@ -212,6 +215,27 @@ function mk(b, i) {
   node.dataset.bi = i;
   return node;
 }
+/* ── STAY: the front page's floating harp lives outside the page, so on the
+   pages that keep it (the front page, and any page with keepFloat, e.g.
+   Segulharpa) it does not move or flicker while everything else changes ── */
+const frontFloat = () => (SITE.pages[0].blocks || []).find(b => b.type === 'float' && !b.hidden);
+function placeStay() {
+  const S = $('#stay'), fb = frontFloat();
+  const home = PAGE === SITE.pages[0], keep = fb && (home || PAGE.keepFloat);
+  if (keep && (!S.firstChild || S.dataset.src !== JSON.stringify(fb))) {
+    S.replaceChildren(BLOCKS.float(fb)); S.dataset.src = JSON.stringify(fb);
+  }
+  S.classList.toggle('gone', !keep);
+  S.dataset.mode = home ? 'home' : 'guest';
+  stayScroll();
+}
+// on a guest page the harp sits where it was, then rides up with the page as you scroll
+function stayScroll() {
+  const S = $('#stay'); if (!S) return;
+  S.style.transform = S.dataset.mode === 'guest' ? `translateY(${-scrollY}px)` : '';
+}
+addEventListener('scroll', stayScroll, { passive: true });
+
 function render() {
   rings = []; instruments = []; magnets = []; drifts = []; strings = null;
   page.innerHTML = '';
@@ -221,9 +245,13 @@ function render() {
     const wrap = el('div', L === 'stage' ? 'stage' : L === 'index' ? 'index' : 'column');
     const grid = L === 'stage' ? wrap : el('div', 'grid');
     if (grid !== wrap) wrap.append(grid);
-    (PAGE.blocks || []).forEach((b, i) => { const n = mk(b, i); n && grid.append(n); });
+    (PAGE.blocks || []).forEach((b, i) => {
+      if (b === frontFloat() && PAGE === SITE.pages[0]) return;      // it lives in #stay, outside the page
+      const n = mk(b, i); n && grid.append(n);
+    });
     page.append(wrap);
   }
+  placeStay();
   requestAnimationFrame(() => { placeGlass(); wireFeed(); measure(); });
   if (L === 'play') setPlayMode(playMode); else placePlay = null;
   document.fonts?.ready.then(() => requestAnimationFrame(measure));
