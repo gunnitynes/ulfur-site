@@ -139,3 +139,12 @@ studio/              the editor
   - `manifesto` (Information): a vertical outlined title, giant words that lean away from the cursor like iron filings, and hollow names that fill in as the cursor nears. The picture sits in a tall capsule.
   - `sand` (Resonance): a giant word over the full sand plate, 25 strings standing over it that light up with the harp, and a console of three lenses plus a glowing string slider.
 - Works, the kaleidoscopes and the sand are unchanged.
+
+## Round 5 — strings, not spheres
+
+The lens spheres are replaced by **strings** (`js/slits.js`).
+- Each menu page is a thin vertical slit, the height of the screen, that looks through to that page's picture. At rest the strings shiver, each at its own period, and they glow when the harp sounds their page's string.
+- Pointing at a string opens it like a curtain and names the page. Clicking it sweeps it open to fill the screen, and the page arrives behind it.
+- On the home page, the five strings stand across the screen with the harp floating in front.
+- On other pages, they gather at the left edge (a row at the top on a phone).
+- On a touch screen at home, the first tap opens a string and the second goes through.

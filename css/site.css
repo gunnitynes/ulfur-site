@@ -229,23 +229,11 @@ body.preview [data-bi].sel { outline: 1px solid var(--accent); outline-offset: 4
 
 /* ════════════════════════════════════════════════════════════════════
    ROUND 4 — lenses, not words
-   The navigation is a set of glass lenses (js/orbs.js). Words appear
+   The navigation is a set of strings (js/slits.js). Words appear
    only when you come close. Each page has its own form:
    orbit (Segulharpa, Arborescence), manifesto (Information), sand
    (Resonance). Works keeps its catalogue; the fields stay as they are.
    ════════════════════════════════════════════════════════════════════ */
-
-/* ── the lenses ── */
-#orbs { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 12; pointer-events: none; }
-.orblabels { position: fixed; inset: 0; z-index: 13; pointer-events: none; }
-.orblabel { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; translate: 0 -50%;
-  text-shadow: 0 0 24px rgba(0,0,0,.6), 0 0 3px rgba(0,0,0,.5); will-change: transform, opacity; }
-.orblabel[data-side="l"] { translate: -100% -50%; text-align: right; }
-.orblabel b { display: block; font: 700 clamp(4rem, 6.2vw, 9.6rem)/.86 Karla, sans-serif; letter-spacing: -.045em; }
-.orblabel span { display: block; margin-top: 1rem; font: 1.05rem/1.4 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; opacity: .78; }
-.orblabels[data-mode="dock"] .orblabel b { font-size: 2.6rem; letter-spacing: -.02em; }
-.orblabels[data-mode="dock"] .orblabel span { margin-top: .4rem; font-size: .95rem; }
-html.on-orb, html.on-orb * { cursor: pointer !important; }
 
 /* the text menu stays for keyboards and screen readers; the eye uses the lenses */
 @media (min-width: 761px) {
@@ -355,9 +343,6 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 
 /* ── phones ── */
 @media (max-width: 760px) {
-  .orblabel b { font-size: 3.4rem; }
-  .orblabels[data-mode="dock"] .orblabel { translate: 0 0; }
-  .orblabels[data-mode="dock"] .orblabel b { font-size: 2rem; }
   #pin { bottom: 2.2rem; left: 2.2rem; }
   .orbit .hero { padding: 0 2.2rem 12vh; }
   .orbit .hero .text b { font-size: min(21vw, calc(160vw / var(--n, 8))); }
@@ -392,3 +377,36 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 .disc.mini a::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
 .disc.mini:hover { transform: scale(1.08); }
 @media (max-width: 760px) { .disc.mini { width: 13rem; height: 13rem; border-radius: 50%; padding: 1.6rem; align-self: center !important; } }
+
+/* ── the strings (js/slits.js) ── */
+#slits { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#slits[data-mode="dock"] { z-index: 12; }
+.slit { position: absolute; top: 0; bottom: 0; left: calc((var(--i) + 1) / (var(--n) + 1) * 100%); translate: -50% 0;
+  width: calc(1.3rem + var(--e, 0) * 1.8rem); overflow: hidden; border: 0; pointer-events: auto; cursor: pointer;
+  transition: width .75s cubic-bezier(.2,.8,.15,1), box-shadow .5s; animation: quiver var(--q, 1.2s) ease-in-out infinite; }
+.slit .pic { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; background: #000 center / cover no-repeat; filter: saturate(1.15) contrast(1.06); will-change: transform; }
+.slit .edge { position: absolute; inset: 0; box-shadow: inset 1px 0 rgba(255,255,255,.6), inset -1px 0 rgba(255,255,255,.6), 0 0 calc(8px + var(--e, 0) * 30px) rgba(223,243,255,calc(.18 + var(--e, 0) * .6)); pointer-events: none; }
+.slit::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, transparent, rgba(5,6,10,.7)); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.slit .lab { position: absolute; left: 2rem; bottom: 2.6rem; z-index: 1; white-space: nowrap; opacity: 0; transform: translateY(1rem); transition: opacity .35s, transform .6s cubic-bezier(.2,.8,.2,1); text-shadow: 0 0 20px rgba(0,0,0,.6); pointer-events: none; }
+.slit .lab b { display: block; font: 700 clamp(3.2rem, 4vw, 6.4rem)/.88 Karla, sans-serif; letter-spacing: -.04em; }
+.slit .lab i { display: block; margin-top: .9rem; font: normal 1rem/1.4 'Space Mono', monospace; letter-spacing: .22em; text-transform: uppercase; opacity: .8; }
+.slit.open { width: 30vw; animation: none; z-index: 2; }
+.slit.open::after { opacity: 1; }
+.slit.open .lab { opacity: 1; transform: none; transition-delay: .18s; }
+@keyframes quiver { 0%, 100% { scale: 1 1; } 50% { scale: 1.45 1; } }
+#slits[data-mode="dock"] .slit { top: 9rem; bottom: 9rem; left: calc(2.2rem + var(--i) * 1.3rem); translate: 0 0; width: calc(.45rem + var(--e, 0) * .8rem); }
+#slits[data-mode="dock"] .slit.here { width: .8rem; }
+#slits[data-mode="dock"] .slit.here .edge { box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px rgba(223,243,255,.5); }
+#slits[data-mode="dock"] .slit.open { width: 24rem; }
+#slits[data-mode="dock"] .slit .lab b { font-size: 3rem; }
+.slitportal { position: fixed; inset: 0; z-index: 40; background: #000 center / cover no-repeat; pointer-events: none; transition: clip-path .7s cubic-bezier(.75,0,.2,1), opacity .8s ease; }
+.slitportal.gone { opacity: 0; }
+@media (max-width: 760px) {
+  .slit.open { width: 66vw; }
+  .slit .lab { left: 1.4rem; bottom: 9rem; }
+  .slit .lab b { font-size: 3.2rem; }
+  #slits[data-mode="dock"] .slit { top: 1.7rem; bottom: auto; height: 3.6rem; left: calc(5.4rem + var(--i) * 1.6rem); }
+  #slits[data-mode="dock"] .slit.open { width: .8rem; }
+  #slits[data-mode="dock"] .slit .lab { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .slit { animation: none; } }

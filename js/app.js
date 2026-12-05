@@ -10,12 +10,12 @@ import { HARP, Segulharpa, STRINGS } from './harp.js';
 import { Fields } from './fields.js';
 import { Phrase, Dream } from './play.js';
 import { instrumentBlock } from './instrument.js';
-import { Orbs } from './orbs.js';
+import { Slits } from './slits.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const KEYROWS = 'zxcvbnmasdfghjklqwertyuio'; // 25 keys, low → high
-let SITE = null, PAGE = null, fields = null, orbs = null, rings = [], instruments = [], rafOn = false, viaPortal = false;
+let SITE = null, PAGE = null, fields = null, nav = null, rings = [], instruments = [], rafOn = false, viaPortal = false;
 let magnets = [], drifts = [], strings = null;
 const page = $('#page');
 
@@ -23,7 +23,8 @@ const page = $('#page');
 async function boot() {
   fields = window.FIELDS = new Fields($("#fields"));
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
-  orbs = window.ORBS = new Orbs($('#orbs'), {
+  nav = window.SLITS = new Slits($('#slits'), {
+    energy: o => HARP.glow[SITE?.pages.find(p => p.slug === o.slug)?.string ?? 0] || 0,
     onEnter: o => { viaPortal = true; location.hash = o.slug; },
     onHover: (o, prev) => {
       const pg = x => x && SITE.pages.find(p => p.slug === x.slug);
@@ -128,14 +129,14 @@ function wireFeed() {
   page.querySelectorAll('figure img').forEach(i => feedObs.observe(i));
 }
 
-/* ── the lenses: every page in the menu is a small living kaleidoscope ── */
+/* ── the strings: every page in the menu is a slit onto its picture ── */
 function drawOrbs() {
-  if (!orbs?.ok) return;
+  if (!nav?.ok) return;
   const items = (SITE.site.menu || []).filter(m => m.label && !m.hidden && !/^(https?:|mailto:)/.test(m.to))
     .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && (!x.p.hidden || PREVIEW))
     .map(({ m, p }) => ({ slug: p.slug, label: m.label, blurb: p.blurb || '', image: p.lens?.image || p.backdrop?.image || 'images/quarry-texture.jpg', slices: p.lens?.slices ?? 6, here: p === PAGE }));
-  orbs.set(items);
-  orbs.setMode(PAGE.slug === 'index' ? 'home' : 'dock');
+  nav.set(items);
+  nav.setMode(PAGE.slug === 'index' ? 'home' : 'dock');
   document.body.dataset.page = PAGE.slug;
   document.body.dataset.layout = PAGE.layout || 'column';
 }
