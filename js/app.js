@@ -15,7 +15,7 @@ import { Drop } from './drop.js';
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 const KEYROWS = 'zxcvbnmasdfghjklqwertyuio'; // 25 keys, low → high
-let SITE = null, PAGE = null, fields = null, nav = null, rings = [], instruments = [], rafOn = false, viaPortal = false;
+let SITE = null, PAGE = null, fields = null, nav = null, rings = [], instruments = [], rafOn = false, viaPortal = false, portalDone = null;
 let magnets = [], drifts = [], strings = null;
 const page = $('#page');
 
@@ -25,7 +25,8 @@ async function boot() {
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
   nav = window.DROP = new Drop($('#drop'), {
     energy: o => HARP.glow[SITE?.pages.find(p => p.slug === o.slug)?.string ?? 0] || 0,
-    onEnter: o => { viaPortal = true; location.hash = o.slug; },
+    // resolves once the page has arrived behind the picture, so the picture can let go
+    onEnter: o => new Promise(res => { portalDone = res; viaPortal = true; location.hash = o.slug; }),
     onHover: (o, prev) => {
       const pg = x => x && SITE.pages.find(p => p.slug === x.slug);
       if (prev && !o) previewPage(pg(prev), false);
@@ -89,10 +90,12 @@ async function route(first = false, keepScroll = false) {
   if (changed && !first && !wasLens && !portal) { $('#fields').classList.add('out'); await wait(380); }
   fields.cur = {}; fields.tw = {}; fields.preview(null, 10); fields.mix = 0;
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
-  if (fields.type === 'kaleidoscope' && changed && !first && !portal) {
-    // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors
+  if (fields.type === 'kaleidoscope' && changed && !first) {
+    // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors.
+    // Through the dropdown it folds slower, out of the picture that is fading away.
     fields.cur.slices = 1; fields.cur.zoom = 90;
-    fields.tween('slices', null, 1300); fields.tween('zoom', null, 1300);
+    const t = portal ? 2200 : 1300;
+    fields.tween('slices', null, t); fields.tween('zoom', null, t);
   }
   if (PREVIEW) parent.postMessage({ type: 'route', slug: PAGE.slug, shaderError: err }, '*');
   render();
@@ -102,6 +105,7 @@ async function route(first = false, keepScroll = false) {
   drawMenu(); drawPin(); drawOrbs();
   if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.35);
   if (HARP.on) HARP.setDrone(!!PAGE.drone && droneWanted());
+  if (portal) { portalDone?.(); portalDone = null; }
 }
 
 /* ── the reading strip: where the field holds still ───────────────── */

@@ -56,7 +56,9 @@ export class Drop {
   setMode(mode) { this.root.dataset.mode = mode; this.toggle(false); }
 
   _open(o) { o.el.classList.add('open'); this.onHover?.(o, null); }
-  _close(o) { o.el.classList.remove('open'); this.onHover?.(null, o); }
+  // while a page is arriving through the portal, the menu closes without
+  // touching the field, so nothing behind the fading picture jumps
+  _close(o) { o.el.classList.remove('open'); if (!this.portal) this.onHover?.(null, o); }
 
   /** the band sweeps sideways across the whole width, then opens into the page */
   enter(o) {
@@ -67,15 +69,28 @@ export class Drop {
     const p = this.portal = document.createElement('div');
     p.className = 'dropportal';
     p.style.backgroundImage = `url("${o.image}")`;
-    p.style.clipPath = `inset(${top}px ${innerWidth - r.right}px ${bot}px ${r.left}px)`;
     document.body.append(p);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      p.style.clipPath = `inset(${top}px 0px ${bot}px 0px)`;                  // sideways first
-      setTimeout(() => { p.classList.add('tall'); p.style.clipPath = 'inset(0px 0px 0px 0px)'; }, 470);
-    }));
-    setTimeout(() => this.onEnter?.(o), 900);
-    setTimeout(() => p.classList.add('gone'), 1300);
-    setTimeout(() => { p.remove(); this.portal = null; }, 2100);
+    // one unbroken motion: sideways across the width, then open to the full
+    // screen, with no stop in between (a single easing over both stages)
+    const band = `inset(${top}px ${innerWidth - r.right}px ${bot}px ${r.left}px)`;
+    const wide = `inset(${top}px 0px ${bot}px 0px)`;
+    const full = 'inset(0px 0px 0px 0px)';
+    const sweep = p.animate(
+      [{ clipPath: band, offset: 0 }, { clipPath: wide, offset: 0.42 }, { clipPath: full, offset: 1 }],
+      { duration: 1050, easing: 'cubic-bezier(.62,0,.3,1)', fill: 'forwards' });
+    // the page is built behind the picture while it is still opening
+    const arrived = Promise.race([
+      new Promise(res => setTimeout(res, 650)).then(() => this.onEnter?.(o)),
+      new Promise(res => setTimeout(res, 4000)),          // never hang on a slow load
+    ]);
+    Promise.all([sweep.finished, arrived]).then(async () => {
+      // let go slowly: the picture dissolves while the page folds out of it
+      await new Promise(res => setTimeout(res, 120));
+      const fade = p.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }],
+        { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      await fade.finished;
+      p.remove(); this.portal = null;
+    });
   }
 
   _frame() {
