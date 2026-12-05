@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205145124';
-import { Fields } from './fields.js?v=20261205145124';
-import { Phrase, Dream } from './play.js?v=20261205145124';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205145124';
-import { Drop } from './drop.js?v=20261205145124';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205222814';
+import { Fields } from './fields.js?v=20261205222814';
+import { Phrase, Dream } from './play.js?v=20261205222814';
+import { instrumentBlock, DISC } from './instrument.js?v=20261205222814';
+import { Drop } from './drop.js?v=20261205222814';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -571,7 +571,15 @@ const BLOCKS = {
     // one slow ring go out from it (and, with sound on, one soft string)
     const d = el('div', 'float'); d.style.setProperty('--size', b.size || 46);
     const tilt = el('div', 'tilt'), im = el('img');
-    im.src = b.src; im.alt = b.alt || ''; im.draggable = false;
+    im.alt = b.alt || ''; im.draggable = false;
+    // shown only once the whole picture is decoded, so it never paints in
+    // from the top (which looked like it dropping into place)
+    d.classList.add('wait');
+    const show = () => d.classList.remove('wait');
+    im.addEventListener('load', show, { once: true }); im.addEventListener('error', show, { once: true });
+    setTimeout(show, 6000);                               // never leave it hidden
+    im.src = b.src;
+    if (im.complete && im.naturalWidth) show();
     tilt.append(im); d.append(tilt);
     d.addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;

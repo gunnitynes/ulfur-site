@@ -88,7 +88,8 @@ figure img, .blk > img { display: block; max-width: 100%; height: auto; }
 /* ── stage (home): the floating harp ── */
 .stage { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .float { position: relative; width: calc(var(--size, 46) * 1vmin); aspect-ratio: 1332 / 1323; pointer-events: auto; perspective: 900px; -webkit-tap-highlight-color: transparent; }
-.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); transition: filter 1.4s ease; }
+.float img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); transition: filter 1.4s ease, opacity .9s ease; }
+.float.wait img { opacity: 0; }
 /* simple and slow: it leans a little toward you and lifts; a click lets one ring go */
 .float .tilt { position: relative; width: 100%; height: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1));
   transition: transform 1.6s cubic-bezier(.22,.61,.36,1); }
