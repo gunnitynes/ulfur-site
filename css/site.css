@@ -578,3 +578,49 @@ body.loading #stay { opacity: 0; }
 /* the text starts just under the harp */
 .orbit.above .hero { min-height: calc(50svh + 18vmin + 4rem); }
 .orbit.above .flow { padding-top: 6vh; }
+
+/* ── PLAY, round 13: one footer line ──
+   play | resonance | tuning, and in resonance the three sources as the same
+   pills, with the resonance slider at the far end of the same line */
+.ptabs { align-items: center; flex-wrap: wrap; max-width: calc(100vw - 2 * (9rem + 2vw) - 30rem); }
+.ptabs .pill { display: inline-flex; align-items: center; gap: .6rem; font: 1rem 'Space Mono', monospace; letter-spacing: .24em; text-transform: uppercase; padding: .7rem 1.3rem; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 99px; background: rgba(5,6,10,.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: .75; cursor: pointer; transition: opacity .3s, background .3s, border-color .3s, color .3s; flex-direction: row; }
+.ptabs .pill:hover { opacity: 1; }
+.ptabs .pill.on { opacity: 1; background: rgba(255,255,255,.92); color: #07070b; border-color: #fff !important; text-shadow: none; }
+.ptabs .pill .ico { display: none; }
+.ptabs .pill .lb { font: inherit; letter-spacing: inherit; opacity: 1; }
+.ptabs .tuning select { font: inherit; letter-spacing: .08em; text-transform: uppercase; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.ptabs .tuning select option { color: #000; }
+.playroom[data-mode="play"] .reso-only { display: none !important; }
+.pctl.resonance { display: none; }
+.pfoot .pamt { position: absolute; right: 8rem; bottom: 3.4rem; z-index: 7; display: flex; align-items: center; gap: 1.2rem; padding: 0; height: 3.3rem; }
+.pfoot .pamt input { width: 18rem; grid-column: auto; }
+.pfoot .pamt output { min-width: 2.4em; }
+/* the play controls sit centred just above the footer line */
+.pctl.play { bottom: 8.6rem; max-width: calc(100vw - 6rem); }
+/* no string / frequency read-out under the instrument */
+.pdisc .readout { display: none; }
+@media (max-width: 760px) {
+  .ptabs { max-width: calc(100vw - 2rem); width: max-content; justify-content: center; }
+  .ptabs .pill { padding: .5rem .9rem; font-size: .85rem; letter-spacing: .12em; }
+  .pfoot .pamt { left: 50%; right: auto; bottom: 2.4rem; transform: translateX(-50%); }
+  .pfoot .pamt input { width: 56vw; }
+  .pctl.play { bottom: 2.2rem; }
+}
+
+/* Segulharpa: over the harp the cursor is the word PLAY */
+#stay[data-mode="door"] .float { cursor: none; }
+#stay[data-mode="door"] .float .hint { left: var(--cx, 50%); top: var(--cy, 50%); bottom: auto; transform: translate(-50%, -50%); padding: .7rem 1.4rem; border-radius: 99px; background: rgba(255,255,255,.92); color: #07070b; font: 700 1.1rem 'Space Mono', monospace; letter-spacing: .3em; text-shadow: none; transition: opacity .25s; z-index: 2; }
+#stay[data-mode="door"] .float:hover .hint { opacity: 1; }
+@media (hover: none) { #stay[data-mode="door"] .float .hint { left: 50%; top: auto; bottom: -3.6rem; transform: translateX(-50%); opacity: .85; } }
+
+/* the picture section, larger */
+.gallery { width: min(118rem, 94vw); grid-auto-rows: min(28vw, 34rem); gap: 1rem; }
+@media (max-width: 760px) { .gallery { grid-template-columns: 1fr; grid-auto-rows: auto; } .gallery figure.tall { grid-row: auto; } .gallery img { height: auto; } }
+
+/* a work's own page: no Twitter / Instagram while you read it */
+#pin { transition: opacity .5s; }
+body.nopin #pin { opacity: 0 !important; pointer-events: none; }
+/* the longer Play text keeps clear of the disc */
+@media (min-width: 761px) { .phead .small { max-width: min(27rem, calc(50vw - 9rem - 2vw - 25vh)); } }
+.flow > .gallery.C { width: min(118rem, 94vw); }
+@media (max-width: 760px) { .flow > .gallery.C { width: auto; } }

@@ -129,7 +129,7 @@
     {
      "type": "text",
      "width": "half",
-     "text": "Úlfur Hansson is an Icelandic Brooklyn based solo musician, film composer and sound artist.\nRecent commissions have included works for the Tectonics festival curated by Ilan Volkov, The Icelandic Symphonic Orchestra, L’Orchestre De Radio France, and the Kronos Quartet. A piece written for an early prototype of the magnetic harp earned him the award of *Composer of the Year* at the International Rostrum of Composers."
+     "text": "Úlfur Hansson is an Icelandic Brooklyn based solo musician, film composer and sound artist.\nRecent commissions have included works for the Tectonics festival curated by Ilan Volkov, The Icelandic Symphonic Orchestra, L’Orchestre De Radio France, and the Kronos Quartet. A piece written for an early prototype of the magnetic harp earned him the award of *Composer of the Year* at the International Rostrum of Composers.\nHe has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
     },
     {
      "type": "bullets",
@@ -138,11 +138,6 @@
     {
      "type": "space",
      "size": 2
-    },
-    {
-     "type": "small",
-     "width": "half",
-     "text": "He has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
     }
    ],
    "blurb": "biography · painting by TM Davy",
@@ -249,7 +244,7 @@
     },
     {
      "type": "small",
-     "text": "Touch a sensor to wake its magnet. Slide up, hold, or press harder and the string climbs its harmonics. Slide sideways to glide. Many fingers at once. The sound hole is a brake. Nothing is plucked."
+     "text": "Touch a sensor to wake its magnet. Slide up, hold, or press harder and the string climbs its harmonics. Slide sideways to glide. Many fingers at once. The sound hole is a brake. Nothing is plucked. Or play it from your computer keyboard: the three rows of letters, Z up to O, run from the lowest string to the highest. Hold Shift to press harder."
     },
     {
      "type": "instrument",
@@ -263,11 +258,6 @@
      "type": "small",
      "width": "half",
      "text": "The Segulharpa can take outside sound into its strings. This page does the same: choose a sound and the 25 strings will answer whatever is near their pitch. Each magnet you see is a string."
-    },
-    {
-     "type": "small",
-     "width": "half",
-     "text": "The microphone stays in your browser. Nothing is recorded or sent anywhere. Headphones keep the strings from feeding back into themselves — or don’t use them, and let the room join in."
     }
    ],
    "blurb": "play the harp",

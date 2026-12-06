@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206105049';
-import { Fields } from './fields.js?v=20261206105049';
-import { Phrase, Dream } from './play.js?v=20261206105049';
-import { instrumentBlock, DISC } from './instrument.js?v=20261206105049';
-import { Drop } from './drop.js?v=20261206105049';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206112026';
+import { Fields } from './fields.js?v=20261206112026';
+import { Phrase, Dream } from './play.js?v=20261206112026';
+import { instrumentBlock, DISC } from './instrument.js?v=20261206112026';
+import { Drop } from './drop.js?v=20261206112026';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -93,6 +93,7 @@ async function route(first = false, keepScroll = false) {
     } else await wait(260);
   }
   PAGE = next;
+  document.body.classList.toggle('nopin', !!(PAGE.work || PAGE.hidePin));
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
   if (changed && !first && (!wasLens || straight) && !portal) { $('#fields').classList.add('out'); await wait(380); }
   // from a name in the mirrors to that work's own page: the name stays, and
@@ -116,7 +117,9 @@ async function route(first = false, keepScroll = false) {
   if (!keepScroll && changed) scrollTo(0, 0);
   drawMenu(); drawPin(); drawOrbs();
   if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.35);
-  if (HARP.on) HARP.setDrone(!!PAGE.drone && droneWanted());
+  // a drone that is playing keeps playing from page to page; a page with its own
+  // drone starts it (unless it was switched off)
+  if (HARP.on && !HARP.droneOn && PAGE.drone && droneWanted()) HARP.setDrone(true);
   if (portal) { portalDone?.(); portalDone = null; }
 }
 
@@ -233,7 +236,7 @@ function placeStay() {
   const f = S.querySelector('.float');
   if (f) {
     let hint = f.querySelector('.hint'); if (!hint) { hint = el('span', 'hint'); f.append(hint); }
-    hint.textContent = !home && PAGE.floatLink ? (PAGE.floatHint || 'play it') : '';
+    hint.textContent = !home && PAGE.floatLink ? (PAGE.floatHint || 'play') : '';
   }
   stayScroll();
 }
@@ -358,6 +361,16 @@ const LAYOUTS = {
       n.classList.add(/resonance|outside sound|microphone/i.test(n.textContent) ? 'for-resonance' : 'for-play');
       head.append(n);
     });
+    // one footer line: play | resonance | tuning, and in resonance the three
+    // sources as the same pills, with the resonance slider at the end of the line
+    const tun = playCtl.querySelector('.tuning');
+    if (tun) { tun.classList.add('pill'); tabs.append(tun); }
+    const con = resoCtl.querySelector('.console');
+    if (con) {
+      con.querySelectorAll('.src').forEach(s => { s.classList.add('pill', 'reso-only'); tabs.append(s); });
+      const amt = con.querySelector('.amt'); if (amt) { amt.classList.add('reso-only', 'pamt'); foot.append(amt); }
+      con.remove();
+    }
     foot.append(tabs, playCtl, resoCtl);
     wrap.append(photo, vig, disc, head, foot);
     // the photo is scaled so the disc is a good size, and placed so the disc is
@@ -404,8 +417,45 @@ const LAYOUTS = {
 function setPlayMode(m) {
   playMode = m;
   page.querySelector('.playroom')?.setAttribute('data-mode', m);
-  page.querySelectorAll('.ptabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  page.querySelectorAll('.ptabs button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  // resonance: twice the sand, a little brighter
+  if (fields) { fields.cur.grains = m === 'resonance' ? 128 : 64; fields.cur.bright = m === 'resonance' ? 0.62 : 0.5; }
 }
+
+/* SAND THAT SOUNDS: in resonance, dragging through the sand plays the strings.
+   Around the plate is the string (the 25 lit points on its rim), the distance
+   from the rim is the harmonic, and how fast you move is how hard you press. */
+const sandHand = new Map();
+function sandAt(e) {
+  const room = page.querySelector('.playroom[data-mode="resonance"]'); if (!room) return null;
+  const cs = getComputedStyle(room), cx = parseFloat(cs.getPropertyValue('--dx')), cy = parseFloat(cs.getPropertyValue('--dy')), R = parseFloat(cs.getPropertyValue('--dr')) * 1.55;
+  const x = (e.clientX - cx) / R, y = (e.clientY - cy) / R, r = Math.hypot(x, y);
+  if (!(r < 1.05)) return null;
+  let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI;              // clockwise from the top, as the rim is drawn
+  const s = Math.round(a / (2 * Math.PI) * STRINGS) % STRINGS;
+  const h = 1 + Math.min(5, Math.floor((1 - Math.min(1, r)) * 6));      // deeper into the plate, higher harmonics
+  return { s, h };
+}
+addEventListener('pointerdown', async e => {
+  if (PAGE?.layout !== 'play' || e.button > 0) return;
+  if (e.target.closest?.('a,button,input,select,label,.pdisc,#drop,#sound,#menu,.ptabs,.pfoot')) return;
+  const at = sandAt(e); if (!at) return;
+  if (!HARP.on) await soundOn();
+  sandHand.set(e.pointerId, { ...at, x: e.clientX, y: e.clientY, t: performance.now(), p: 0.35 });
+  HARP.touch(at.s, 0.35, at.h);
+});
+addEventListener('pointermove', e => {
+  const hd = sandHand.get(e.pointerId); if (!hd) return;
+  const at = sandAt(e);
+  if (!at) { HARP.release(hd.s); sandHand.delete(e.pointerId); return; }
+  const now = performance.now(), v = Math.hypot(e.clientX - hd.x, e.clientY - hd.y) / Math.max(8, now - hd.t);
+  const p = Math.min(1, 0.25 + v * 0.6);
+  if (at.s !== hd.s) { HARP.release(hd.s); hd.s = at.s; }
+  hd.p += (p - hd.p) * 0.4; hd.h = at.h; hd.x = e.clientX; hd.y = e.clientY; hd.t = now;
+  HARP.touch(hd.s, hd.p, hd.h);
+}, { passive: true });
+const sandUp = e => { const hd = sandHand.get(e.pointerId); if (hd) { HARP.release(hd.s); sandHand.delete(e.pointerId); } };
+addEventListener('pointerup', sandUp); addEventListener('pointercancel', sandUp);
 addEventListener('resize', () => PAGE?.layout === 'play' && placePlay?.());
 
 /* text on a leaf: a plain pane of smoked glass with a hairline, centred */
@@ -623,6 +673,11 @@ const BLOCKS = {
       d.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg'); d.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg');
     });
     d.addEventListener('pointerleave', () => { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); });
+    // where the harp is a door, the cursor itself becomes the word (PLAY)
+    d.addEventListener('pointermove', e => {
+      const r = d.getBoundingClientRect();
+      d.style.setProperty('--cx', (e.clientX - r.left) + 'px'); d.style.setProperty('--cy', (e.clientY - r.top) + 'px');
+    });
     // the front page: the harp is also the menu. A page that keeps it (Segulharpa)
     // can make it a door instead (floatLink, e.g. #play)
     let wasOpen = false;
@@ -891,7 +946,10 @@ function wireKeys() {
     if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     const s = KEYROWS.indexOf(e.key.toLowerCase()); if (s < 0) return;
     Dream.human();
-    if (!HARP.on) return;                                  // sound is off: the keys stay quiet
+    if (!HARP.on) {                                        // sound is off: the keys stay quiet…
+      if (PAGE?.layout !== 'play') return;                 // …except on Play, where the keyboard is an instrument
+      await soundOn(); if (!HARP.on) return;
+    }
     const p = e.shiftKey ? 0.95 : 0.45;
     down.set(s, { t: performance.now(), p });
     HARP.touch(s, p);
