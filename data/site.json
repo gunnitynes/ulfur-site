@@ -98,18 +98,19 @@
     "image": "images/painting-tm-davy.jpg",
     "params": {
      "knockout_shape": "triangle",
-     "knockout": 85,
+     "knockout": 46,
      "knockout_rotation": 171,
      "knockout_blur": 0,
      "layers": 3,
      "depth": 35,
-     "base_rotation": 50,
-     "skew": -50,
-     "speed": 30,
+     "base_rotation": 0,
+     "skew": -16,
+     "speed": 18,
      "xy_direction": 285,
      "mouse_interaction": true,
      "mouse_speed": 68,
-     "dim": 0
+     "dim": 0,
+     "tile": 62
     }
    },
    "blocks": [
@@ -189,7 +190,7 @@
     },
     {
      "type": "small",
-     "text": "The Segulharpa is an electromagnetic acoustic instrument, created by Úlfur Hansson. Its unique sound comes from the merging of two worlds, the electronic and the acoustic."
+     "text": "The Segulharpa is an electromagnetic acoustic instrument, created by Úlfur Hansson. Its unique sound comes from the merging of two worlds, the electronic and the acoustic.\n\nHidden within are 25 steel strings, each one interacting with powerful magnetic fields created by internal analog circuitry. Touch sensors are embedded into the grain of the wood, and as the player touches the surface, wonderfully complex interactions are created inside."
     },
     {
      "type": "small",
@@ -197,42 +198,28 @@
     },
     {
      "type": "small",
-     "text": "Hidden within are 25 steel strings, each one interacting with powerful magnetic fields created by internal analog circuitry. Touch sensors are embedded into the grain of the wood, and as the player touches the surface, wonderfully complex interactions are created inside."
-    },
-    {
-     "type": "image",
-     "src": "images/segulharpa-sensors.jpg",
-     "alt": "The sensors of the Segulharpa",
-     "align": "center"
-    },
-    {
-     "type": "small",
      "text": "The player can shift the vibrational patterns between harmonic intervals, so each string is able to produce high or low pitched sounds, depending on how hard the player presses a given key. The sensors are illuminated with brilliant white lights, glowing brighter as the player presses harder down on the surface.\n\nThe vibrations are carried through the circular harp, so that the strings have influence over each other, creating a kind of eco-system where no two chords will share the exact same sound.\n\nIt is also possible to channel external audio through the instrument, generating lush reverberant tones as the strings resonate with the input signal."
     },
     {
-     "type": "image",
-     "src": "images/segulharpa-inside.jpg",
-     "alt": "Inside the Segulharpa",
-     "align": "center",
-     "width": "half"
-    },
-    {
-     "type": "bullets",
-     "count": 1
-    },
-    {
-     "type": "image",
-     "src": "images/segulharpa-wiring.jpg",
-     "alt": "Wiring of the touch sensors",
-     "align": "center"
+     "type": "gallery",
+     "images": [
+      {
+       "src": "images/segulharpa-sensors.jpg",
+       "alt": "The sensors of the Segulharpa"
+      },
+      {
+       "src": "images/segulharpa-inside.jpg",
+       "alt": "Inside the Segulharpa"
+      },
+      {
+       "src": "images/segulharpa-wiring.jpg",
+       "alt": "Wiring of the touch sensors"
+      }
+     ]
     },
     {
      "type": "embed",
      "url": "https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds"
-    },
-    {
-     "type": "bullets",
-     "count": 1
     }
    ],
    "blurb": "the electromagnetic harp",
@@ -269,8 +256,7 @@
     },
     {
      "type": "instrument",
-     "xray": 0.12,
-     "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase and leave it in a link for someone.",
+     "caption": "A physical model: 25 steel strings, each with a magnet that listens to it and pushes back, all standing on one bridge, so strings answer each other. Record a phrase, loop it and play over it, or leave it in a link for someone.",
      "photo": true
     },
     {

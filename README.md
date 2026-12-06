@@ -182,3 +182,15 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
   - Their ground is a kaleidoscope of their own name (`backdrop.text` / `backdrop.sub`). Coming from a hovered name, the page arrives without the unfold/fold.
   - In the studio each page has an **ON / OFF** switch at the top. A Works row only links to a page that is ON.
   - Renaming a page's address also updates list links that point to it.
+
+## Round 11
+- **Menu bands:** 36rem wide and 7.4rem tall, with 2.7rem titles and 1.3rem subtitles. Note that 1rem is 10px on this site.
+- **Information:** the parallax is upright (`base_rotation 0`, `skew -16`), each tile is about one screen tall (`tile 62`), and the knockouts are smaller (`knockout 46`). The whole painting now reads through the layers.
+- **Segulharpa:**
+  - Its title is a header above the kept front harp (`.orbit.above`, set when a page has `keepFloat`).
+  - The two opening panes are merged, and "play it" sits between the two text panes.
+  - The three photos are one `gallery` block, a picture section. It can be edited in the studio, and upright pictures span two rows.
+- **Play:**
+  - The x-ray is gone: there is no slider, and the photographed harp never fades to x-ray.
+  - **◦ loop it** plays the recorded phrase round and round on its own length. While it loops, **◦ add a layer** records on top. The layer is placed at its moment in the loop and joins it at the next turn, and the loop's own playback is never recorded into it.
+  - "leave it in a link" shares the layered loop.

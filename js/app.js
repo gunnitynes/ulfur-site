@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261205223252';
-import { Fields } from './fields.js?v=20261205223252';
-import { Phrase, Dream } from './play.js?v=20261205223252';
-import { instrumentBlock, DISC } from './instrument.js?v=20261205223252';
-import { Drop } from './drop.js?v=20261205223252';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206011015';
+import { Fields } from './fields.js?v=20261206011015';
+import { Phrase, Dream } from './play.js?v=20261206011015';
+import { instrumentBlock, DISC } from './instrument.js?v=20261206011015';
+import { Drop } from './drop.js?v=20261206011015';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -270,7 +270,7 @@ const LAYOUTS = {
   /* ORBIT — a title as big as the screen, then text carried in glass
      lenses and pictures, drifting at different depths as you scroll */
   orbit(P) {
-    const wrap = el('div', 'orbit');
+    const wrap = el('div', 'orbit' + (P.keepFloat ? ' above' : ''));   // with the front harp in the middle, the title goes above it
     const all = (P.blocks || []).map((b, i) => [b, i]).filter(([b]) => !b.hidden || PREVIEW);
     const hero = el('section', 'hero');
     let k = 0;
@@ -623,6 +623,19 @@ const BLOCKS = {
       const w = el('i', 'wave'); d.append(w); setTimeout(() => w.remove(), 2900);
       if (HARP.on) HARP.strike(PAGE.string ?? 0, 0.32);
     });
+    return d;
+  },
+  gallery: b => {
+    // a picture section: several pictures packed together; upright ones take two rows
+    const d = el('div', 'gallery');
+    for (const p of (b.images || []).filter(p => p && p.src)) {
+      const f = el('figure'), im = el('img');
+      im.src = p.src; im.alt = p.alt || ''; im.loading = 'lazy'; im.decoding = 'async';
+      const fit = () => f.classList.toggle('tall', im.naturalHeight > im.naturalWidth * 1.15);
+      im.complete ? fit() : im.addEventListener('load', fit, { once: true });
+      f.append(im); d.append(f);
+    }
+    d.dataset.n = d.children.length;
     return d;
   },
   harp: b => {

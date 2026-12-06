@@ -9,8 +9,8 @@
    harmonic their magnet chose, and the red lights of the drivers.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261205223252';
-import { Phrase, Tape, Dream, Midi } from './play.js?v=20261205223252';
+import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261206011015';
+import { Phrase, Tape, Dream, Midi } from './play.js?v=20261206011015';
 
 const TAU = Math.PI * 2;
 
@@ -147,7 +147,7 @@ export class Instrument {
     g.clearRect(0, 0, this.W, this.H);
     const E = HARP.glow, X = Math.min(1, this.xray + HARP.level * 0.45);
 
-    if (this.photo) return this.drawPhoto(g, R, t, E, X);
+    if (this.photo) return this.drawPhoto(g, R, t, E, 0);   // the photographed harp never turns to x-ray
     // shadow under the disc
     g.save(); g.translate(this.cx, this.cy);
     g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = R * 0.12; g.shadowOffsetY = R * 0.05;
@@ -346,13 +346,11 @@ export function instrumentBlock(b, ctx) {
 
   const rec = B('◦ record a phrase', 'Records what your hands do — up to 90 seconds');
   const play = B('◦ play it back'); play.disabled = true;
+  const loop = B('◦ loop it', 'Plays your phrase round and round. While it loops, “add a layer” records on top of it'); loop.disabled = true;
   const leave = B('◦ leave it in a link', 'Copies a link: whoever opens it hears the harp play your phrase'); leave.disabled = true;
   const tape = B('◦ record the sound', 'Records the audio and saves it as a file');
   const dream = B('◦ let it dream', 'The harp plays itself, following the ratios between its strings');
   const midi = Midi.supported() ? B('◦ midi', 'Play it from a keyboard: velocity = pressure, aftertouch / mod wheel climb the harmonics, pedal holds') : null;
-  const xr = document.createElement('label'); xr.innerHTML = 'x-ray <input type="range" min="0" max="1" step="0.01">';
-  const xin = xr.querySelector('input'); xin.value = inst.xray; xin.oninput = () => { inst.xray = +xin.value; };
-  bar.append(xr);
   const tun = document.createElement('label'); tun.className = 'tuning';
   const sel = document.createElement('select');
   const names = { harmonic: 'harmonic series', subharmonic: 'undertones', aeolian: 'aeolian', dorian: 'dorian', lydian: 'lydian', pentatonic: 'pentatonic', quartertone: 'quarter tones', fifths: 'fifths' };
@@ -365,26 +363,51 @@ export function instrumentBlock(b, ctx) {
 
   let phrase = null, timer = 0;
   const status = document.createElement('div'); status.className = 'status'; wrap.append(status);
+  const looping = () => !!Phrase.playing?.loop;
+  const sync = () => {
+    const L = looping();
+    loop.classList.toggle('on', L);
+    loop.textContent = L ? `• looping · ${(Phrase.playing.ph.dur / 1000).toFixed(1)} s` : '◦ loop it';
+    if (!Phrase.rec) { rec.textContent = L ? '◦ add a layer' : '◦ record a phrase'; rec.classList.remove('on'); }
+    if (!Phrase.playing || L) play.textContent = '◦ play it back';
+    play.disabled = loop.disabled = leave.disabled = !phrase;
+  };
+  let recording = false;
+  const finish = () => {
+    clearInterval(timer); recording = false;
+    const over = !!Phrase.rec?.over || layering;
+    const got = Phrase.rec ? Phrase.stop() : Phrase.last;     // it may have stopped itself (90 s)
+    if (got) phrase = got;
+    status.textContent = over ? (got ? `layer added · ${phrase.ev.length} movements in the loop` : '')
+      : got ? `${(phrase.dur / 1000).toFixed(1)} s · ${phrase.ev.length} movements kept` : 'nothing was played';
+    sync();
+  };
+  let layering = false;
   rec.onclick = async () => {
-    if (Phrase.rec) {
-      clearInterval(timer);
-      phrase = Phrase.stop();
-      rec.textContent = '◦ record a phrase'; rec.classList.remove('on');
-      play.disabled = leave.disabled = !phrase;
-      status.textContent = phrase ? `${(phrase.dur / 1000).toFixed(1)} s · ${phrase.ev.length} movements kept` : 'nothing was played';
-    } else {
-      if (!HARP.on) await ctx.soundOn();
-      Dream.stop();
-      Phrase.record(); rec.classList.add('on');
-      const t0 = performance.now();
-      timer = setInterval(() => { rec.textContent = `■ stop · ${((performance.now() - t0) / 1000).toFixed(0)} s`; if (!Phrase.rec) rec.click(); }, 250);
-    }
+    if (recording) return finish();
+    if (!HARP.on) await ctx.soundOn();
+    Dream.stop();
+    Phrase.last = null;
+    const r = Phrase.record(); rec.classList.add('on'); recording = true; layering = !!r.over;
+    const t0 = performance.now();
+    timer = setInterval(() => {
+      if (!Phrase.rec) return finish();
+      rec.textContent = r.over ? '■ stop layering' : `■ stop · ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+    }, 250);
   };
   play.onclick = () => {
     if (!phrase) return;
-    if (Phrase.playing) { Phrase.stopPlay(); play.textContent = '◦ play it back'; return; }
+    if (Phrase.playing && !looping()) { Phrase.stopPlay(); sync(); return; }
+    Phrase.play(phrase, sync); sync();
     play.textContent = '■ stop';
-    Phrase.play(phrase, () => { play.textContent = '◦ play it back'; });
+  };
+  loop.onclick = async () => {
+    if (!phrase) return;
+    if (looping()) { if (recording) finish(); Phrase.stopPlay(); sync(); return; }
+    if (!HARP.on) await ctx.soundOn();
+    if (recording) finish();
+    await Phrase.play(phrase, sync, true, me => { phrase = me.ph; });
+    sync();
   };
   leave.onclick = async () => {
     if (!phrase) return;

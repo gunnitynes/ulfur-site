@@ -9,53 +9,81 @@
               aftertouch / mod wheel climb the harmonics, pedal holds).
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261205223252';
+import { HARP, STRINGS } from './harp.js?v=20261206011015';
 
 /* ── Phrase: a performance as a list of events ───────────────────── */
 export const Phrase = {
   rec: null, playing: null, max: 90,
   record() {
-    this.stopPlay();
+    // over a running loop the new playing is laid on top of it (a layer)
+    const over = this.playing?.loop ? this.playing : null;
+    if (!over) this.stopPlay();
     const t0 = performance.now(), ev = [];
     // whatever is already held is the opening state
-    for (let s = 0; s < STRINGS; s++) if (HARP.press[s] > 0) ev.push([0, 't', s, HARP.press[s], HARP.harm[s]]);
+    if (!over) for (let s = 0; s < STRINGS; s++) if (HARP.press[s] > 0) ev.push([0, 't', s, HARP.press[s], HARP.harm[s]]);
     const off = HARP.tap((k, s, v, h) => {
-      if (this.playing || Dream.acting) return;
-      const t = performance.now() - t0;
-      if (t > this.max * 1000) return this.stop();
+      if (this._auto || Dream.acting) return;      // only your hands, never the playback
+      const t = over ? (performance.now() - over.start) % over.ph.dur : performance.now() - t0;
+      if (!over && t > this.max * 1000) return this.stop();
       ev.push([t, k, s, v, h]);
     });
-    this.rec = { t0, ev, off };
+    this.rec = { t0, ev, off, over };
     return this.rec;
   },
   stop() {
     if (!this.rec) return null;
-    const { ev, off, t0 } = this.rec; off(); this.rec = null;
+    const { ev, off, t0, over } = this.rec; off(); this.rec = null;
+    return this.last = this._finish(ev, t0, over);
+  },
+  _finish(ev, t0, over) {
+    if (over) {
+      // a layer: whatever is still held lets go here, then it joins the loop
+      const now = (performance.now() - over.start) % over.ph.dur;
+      for (let s = 0; s < STRINGS; s++) if (HARP.press[s] > 0) ev.push([now, 'r', s, 0, 1]);
+      const ph = { ev: [...(over.next || over.ph).ev, ...ev].sort((a, b) => a[0] - b[0]), dur: over.ph.dur };
+      over.next = ph;                                   // takes over at the next turn of the loop
+      return ph;
+    }
     const dur = performance.now() - t0;
     for (let s = 0; s < STRINGS; s++) if (HARP.press[s] > 0) ev.push([dur, 'r', s, 0, 1]);
     return ev.length ? { ev, dur } : null;
   },
-  async play(ph, onEnd) {
+  /** play once, or (loop) round and round on the phrase's own length */
+  async play(ph, onEnd, loop = false, onTurn) {
     this.stopPlay();
     if (!HARP.on) await HARP.start();
-    const start = performance.now(); let i = 0;
-    const me = this.playing = { timer: 0 };
+    let i = 0;
+    const me = this.playing = { timer: 0, loop, ph, start: performance.now(), turns: 0 };
     const step = () => {
       if (this.playing !== me) return;
-      const t = performance.now() - start;
-      while (i < ph.ev.length && ph.ev[i][0] <= t) {
-        const [, k, s, v, h] = ph.ev[i++];
-        if (k === 't') HARP.touch(s, v, h);
-        else if (k === 'r') HARP.release(s);
-        else if (k === 'k') HARP.strike(s, v, h);
-        else if (k === 'd') HARP.damp(s);
+      const t = performance.now() - me.start;
+      this._auto = true;
+      try {
+        while (i < me.ph.ev.length && me.ph.ev[i][0] <= t) {
+          const [, k, s, v, h] = me.ph.ev[i++];
+          if (k === 't') HARP.touch(s, v, h);
+          else if (k === 'r') HARP.release(s);
+          else if (k === 'k') HARP.strike(s, v, h);
+          else if (k === 'd') HARP.damp(s);
+        }
+      } finally { this._auto = false; }
+      if (i >= me.ph.ev.length) {
+        if (!loop) { this.playing = null; HARP.releaseAll(); onEnd && onEnd(); return; }
+        // round again exactly one phrase-length after this turn began
+        if (t >= me.ph.dur) {
+          me.start += me.ph.dur; i = 0; me.turns++;
+          if (me.next) { me.ph = me.next; me.next = null; }
+          onTurn && onTurn(me);
+          return step();
+        }
+        me.timer = setTimeout(step, Math.max(4, Math.min(40, me.ph.dur - t)));
+        return;
       }
-      if (i >= ph.ev.length) { this.playing = null; HARP.releaseAll(); onEnd && onEnd(); return; }
-      me.timer = setTimeout(step, Math.max(4, Math.min(40, ph.ev[i][0] - t)));
+      me.timer = setTimeout(step, Math.max(4, Math.min(40, me.ph.ev[i][0] - t)));
     };
     step();
   },
-  stopPlay() { if (this.playing) { clearTimeout(this.playing.timer); this.playing = null; HARP.releaseAll(); } },
+  stopPlay() { if (this.playing) { clearTimeout(this.playing.timer); this.playing = null; HARP.releaseAll(); } if (this.rec?.over) this.stop(); },
 
   /* text form: one event = Δtime(10 ms, base36) KIND string(base36) pressure(0-9) harmonic */
   async encode(ph) {

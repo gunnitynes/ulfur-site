@@ -404,30 +404,30 @@ body[data-layout="manifesto"] #veil { background: linear-gradient(90deg, rgba(5,
 #drop.open #dropbtn i:nth-child(1) { width: 100%; transform: translateY(calc(.5rem + 1px)) rotate(45deg); }
 #drop.open #dropbtn i:nth-child(2) { opacity: 0; }
 #drop.open #dropbtn i:nth-child(3) { width: 100%; transform: translateY(calc(-.5rem - 1px)) rotate(-45deg); }
-#droplist { position: absolute; top: 4.4rem; left: -2.8rem; width: min(17rem, calc(100vw - 4.4rem)); display: flex; flex-direction: column; gap: .35rem; pointer-events: none; }
+#droplist { position: absolute; top: 4.4rem; left: -2.8rem; width: min(36rem, calc(100vw - 4.4rem)); display: flex; flex-direction: column; gap: .35rem; pointer-events: none; }
 /* a band is a window onto its page's picture, with the page's name on it.
    Pointing at one pours that page into the field behind the whole site. */
-.band { position: relative; display: block; height: 4.6rem; overflow: hidden; cursor: pointer; text-decoration: none;
+.band { position: relative; display: block; height: 7.4rem; overflow: hidden; cursor: pointer; text-decoration: none;
   transform: scaleX(0); transform-origin: left; opacity: 0;
   transition: transform .75s cubic-bezier(.2,.8,.15,1) calc(var(--i) * 70ms), opacity .25s calc(var(--i) * 70ms); }
 #drop.open .band { transform: scaleX(1); opacity: 1; pointer-events: auto; }
 .band .pic { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; background: #000 center / cover no-repeat; filter: saturate(.9) brightness(.62); transition: filter .5s; will-change: transform; }
 .band .edge { position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 calc(6px + var(--e, 0) * 30px) rgba(223,243,255,calc(.1 + var(--e, 0) * .6)); transition: box-shadow .4s; pointer-events: none; }
 .band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(5,6,10,.7), rgba(5,6,10,.1) 85%); transition: opacity .5s; pointer-events: none; }
-.band .lab { position: absolute; left: 1.1rem; right: 1rem; top: 50%; z-index: 1; transform: translateY(-50%); transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; text-shadow: 0 0 18px rgba(0,0,0,.7); }
-.band .lab b { display: block; font: 700 1.75rem/1 Karla, sans-serif; letter-spacing: -.03em; color: #fff; }
-.band .lab i { display: block; height: 0; overflow: hidden; opacity: 0; font: normal .62rem/1.4 'Space Mono', monospace; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.8); transition: opacity .35s, height .45s cubic-bezier(.2,.8,.2,1), margin .45s; }
+.band .lab { position: absolute; left: 1.8rem; right: 1.4rem; top: 50%; z-index: 1; transform: translateY(-50%); transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; text-shadow: 0 0 18px rgba(0,0,0,.7); }
+.band .lab b { display: block; font: 700 2.7rem/1 Karla, sans-serif; letter-spacing: -.03em; color: #fff; }
+.band .lab i { display: block; height: 0; overflow: hidden; opacity: 0; font: normal 1.3rem/1.35 'Space Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #fff; transition: opacity .35s, height .45s cubic-bezier(.2,.8,.2,1), margin .45s; }
 .band.open .pic { filter: saturate(1.15) brightness(1); }
 .band.open::after { opacity: .55; }
 .band.open .edge { box-shadow: inset 0 0 0 1px #fff, 0 0 22px rgba(223,243,255,.5); }
 .band.open .lab { transform: translate(.35rem, -50%); }
-.band.open .lab i { height: 1.4em; margin-top: .35rem; opacity: 1; }
+.band.open .lab i { height: 1.35em; margin-top: .6rem; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .band.here .edge { box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px rgba(223,243,255,.45); }
 .dropportal { position: fixed; inset: 0; z-index: 12; background: #000 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
 @media (max-width: 760px) {
   #pin { top: 2.2rem; right: 2rem; }
   #drop { top: 1.8rem; left: 4.6rem; }
-  #droplist { left: -2.4rem; top: 4rem; width: min(16rem, calc(100vw - 4rem)); }
+  #droplist { left: -2.4rem; top: 4rem; width: min(32rem, calc(100vw - 4rem)); }
   .band { height: 4.4rem; }
   .band .pic { filter: saturate(1.1) brightness(.85); }
 }
@@ -554,3 +554,19 @@ body.loading #stay { opacity: 0; }
 .dropportal .kspin { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; animation: kspin 40s linear infinite; }
 .dropportal .kspin i { position: absolute; inset: 0; background: center / 60% auto repeat; transform-origin: 50% 50%; }
 @keyframes kspin { to { transform: rotate(-360deg); } }
+
+/* orbit with the front harp kept in the middle: the title is a header above it */
+.orbit.above .hero { justify-content: flex-start; align-items: center; text-align: center; padding: 8vh 6vw 0; }
+.orbit.above .hero .text b { font-size: min(10vw, 15vh, 14rem); line-height: .9; margin: 0 0 1.1rem; }
+.orbit.above .herolink { margin-top: .9rem; }
+@media (max-width: 760px) { .orbit.above .hero { padding: 9vh 2rem 0; } .orbit.above .hero .text b { font-size: min(17vw, 12vh); } }
+
+/* a picture section */
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: min(19vw, 17rem); grid-auto-flow: dense; gap: .8rem; width: min(64rem, 86vw); margin: 0 auto; }
+.gallery[data-n="1"] { grid-template-columns: 1fr; }
+.gallery[data-n="5"], .gallery[data-n="6"] { grid-template-columns: repeat(3, 1fr); }
+.gallery figure { margin: 0; overflow: hidden; border-radius: 1.4rem; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.gallery figure.tall { grid-row: span 2; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.4s cubic-bezier(.2,.7,.1,1); }
+.gallery figure:hover img { transform: scale(1.04); }
+@media (max-width: 760px) { .gallery { grid-auto-rows: 34vw; gap: .5rem; } }

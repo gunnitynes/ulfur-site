@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261205223252';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261205223252';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206011015';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206011015';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -238,7 +238,8 @@ const BLOCK_TYPES = {
   harp:    { label: 'Playable harp', fields: [['caption', 'textarea', 'Caption beside it'], ...layoutFields()] },
   float:   { label: 'Floating object (front)', fields: [['src', 'image', 'Picture or GIF'], ['alt', 'text', 'Description'], ['size', 'number', 'Size (% of screen)'], ['ring', 'number', 'Sensor ring radius (0.3–0.6)'], ['playable', 'bool', 'Playable']] },
   resonator: { label: 'Resonance controls', fields: [] },
-  instrument:{ label: 'The instrument (playable, with recorder)', fields: [['xray', 'number', 'X-ray at rest (0–1)'], ['caption', 'textarea', 'Caption']] },
+  instrument:{ label: 'The instrument (playable, with recorder and looper)', fields: [['caption', 'textarea', 'Caption']] },
+  gallery: { label: 'Picture section (several pictures together)', fields: [['images', 'pictures', 'Pictures — upright ones take two rows']] },
   bullets: { label: '• bullets', fields: [['count', 'number', 'How many'], ...layoutFields()] },
   space:   { label: 'Space', fields: [['size', 'number', 'Lines']] },
   html:    { label: 'Raw HTML', fields: [['html', 'code', 'HTML'], ...layoutFields()] },
@@ -320,6 +321,8 @@ function field(obj, key, kind, label, onInput) {
     inp.append(t, pick);
   } else if (kind === 'items') {
     inp = itemsEditor(obj, onInput);
+  } else if (kind === 'pictures') {
+    inp = picturesEditor(obj);
   } else {
     inp = h('input', { type: kind === 'url' ? 'url' : 'text' }); inp.value = obj[key] ?? ''; inp.oninput = () => set(inp.value);
   }
@@ -327,6 +330,26 @@ function field(obj, key, kind, label, onInput) {
   return wrap;
 }
 
+function picturesEditor(b) {
+  const box = h('div', { class: 'items' });
+  const draw = () => {
+    box.innerHTML = '';
+    (b.images = b.images || []).forEach((p, i) => {
+      const row = h('div', { class: 'row' });
+      const fig = h('figure', { style: `width:56px;height:40px;margin:0;background:#111 center/cover url(${src(p.src || '')})` });
+      const alt = h('input', { type: 'text', placeholder: 'description' }); alt.value = p.alt || '';
+      alt.oninput = () => { p.alt = alt.value || undefined; changed('site'); };
+      const pick = h('button', {}, 'change…'); pick.onclick = () => pickMedia('images', p.src, v => { p.src = v; draw(); changed('site', { rerender: true }); });
+      const up = h('button', { title: 'Move earlier' }, '↑'); up.onclick = () => { if (i) { b.images.splice(i - 1, 0, b.images.splice(i, 1)[0]); draw(); changed('site', { rerender: true }); } };
+      const del = h('button', { title: 'Remove' }, '✕'); del.onclick = () => { b.images.splice(i, 1); draw(); changed('site', { rerender: true }); };
+      row.append(fig, alt, pick, up, del); box.append(row);
+    });
+    const add = h('button', {}, '+ picture'); add.onclick = () => pickMedia('images', '', v => { b.images.push({ src: v }); draw(); changed('site', { rerender: true }); });
+    box.append(add);
+  };
+  draw();
+  return box;
+}
 function itemsEditor(b, onInput) {
   const box = h('div', { class: 'items' });
   const draw = () => {
