@@ -201,3 +201,11 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - Play shows a small loading mark until the photo and harp face have loaded (8 s cap).
 - "Let it dream" is gone. All Play buttons are short pills on one line.
 - In resonance with the drone on, holding the sand bends the drone: toward the centre it slows (down to an octave) and feeds the strings more; on release it eases back.
+
+## Round 15
+- Music player: songs go in Studio → Site → Music player (`site.music = [{title, src}]`). It sits in the header before the links and is hidden when there are no songs. It keeps playing across pages and moves on to the next song. A name in a track list that matches a song's title plays it (`js/tune.js`).
+- Big-title pages: an image block with `"hero": true` placed right after the title fills the rest of the first screen (Arborescence).
+- `"fold": false` now works for any backdrop. On a liquid (ripple) page the menu portal shows the picture already melted, through the SVG filter `#melt` in index.html.
+- Backdrop `"click": "drop"` on a liquid page: a click drops a stone (one ring, then two small ones).
+- On a work page, a click outside the text strip goes back to Works.
+- Play: tuning sits at the far right of the bottom line, after the resonance slider.

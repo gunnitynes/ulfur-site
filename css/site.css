@@ -659,3 +659,62 @@ body.nopin #pin { opacity: 0 !important; pointer-events: none; }
 
 /* Arborescence: the note under a long title keeps clear of its descenders */
 .orbit .list .n { margin-top: 1.1rem; }
+
+/* ── round 15 ── */
+/* Play: tuning at the far right of the bottom line, after the resonance slider */
+.pfoot .pright { position: absolute; right: 8rem; bottom: 3.4rem; z-index: 7; display: flex; align-items: center; gap: 2.4rem; }
+.pfoot .pright .pamt { position: static; transform: none; }
+.playroom[data-mode="play"] .pright .pamt { display: none; }
+@media (max-width: 760px) {
+  .pfoot .pright { right: auto; left: 50%; transform: translateX(-50%); bottom: 2.4rem; gap: 1.2rem; }
+  .pfoot .pright .pamt input { width: 40vw; }
+}
+
+/* Arborescence: the title on top, the album under it, both on the first screen */
+.orbit.pichero .hero { height: 100svh; min-height: 0; justify-content: flex-start; padding: 9vh 6vw 4vh 11vw; }
+.orbit.pichero .hero .text b { font-size: min(11vw, 19vh, 22rem); margin-bottom: 0; }
+.orbit.pichero .heropic { flex: 1 1 0; min-height: 0; margin: 4vh 0 0; display: flex; }
+.orbit.pichero .heropic img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: left top; border-radius: 0; }
+.orbit.pichero .flow { padding-top: 10vh; }
+@media (max-width: 760px) {
+  .orbit.pichero .hero { padding: 11vh 2.2rem 4vh; }
+  .orbit.pichero .hero .text b { font-size: min(16vw, 14vh); }
+  .orbit.pichero .heropic img { width: 100%; height: auto; max-height: 100%; }
+}
+
+/* a name in a track list that has a song: a small mark, and it plays */
+.list li.song { cursor: pointer; }
+.list li.song .t::after { content: ' ▸'; font-size: .32em; vertical-align: .9em; opacity: 0; transition: opacity .3s; letter-spacing: 0; }
+.list li.song:hover .t::after, .list li.song:focus-visible .t::after { opacity: .7; }
+.list li.song.now .t::after { content: ' ❚❚'; opacity: 1; }
+.orbit .list:hover li.now .t, .list li.now .t { opacity: 1; }
+
+/* the record player in the header, before the links */
+#tune { position: relative; display: inline-flex; align-items: center; gap: .9rem; padding-bottom: .5rem; margin-right: .6rem; }
+#tune[hidden] { display: none; }
+#tune button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#tune .tp { display: inline-flex; align-items: center; gap: .8rem; max-width: 18rem; }
+#tune .tt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tune .tp i { width: .9rem; height: .9rem; flex: none; box-sizing: border-box; background: currentColor; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
+#tune.on .tp i { background: none; border-left: .3rem solid; border-right: .3rem solid; clip-path: none; }
+#tune .tn { font-size: 1.4em; line-height: 1; opacity: .7; }
+#tune .tn:hover { opacity: 1; }
+#tune .tb { position: absolute; left: 0; right: 0; bottom: 0; height: .9rem; cursor: pointer; display: flex; align-items: flex-end; }
+#tune .tb::before, #tune .tb i { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; }
+#tune .tb::before { opacity: .25; }
+#tune .tb i { transform-origin: left; transform: scaleX(0); }
+#tune.on { opacity: 1; }
+body.nopin #pin { opacity: .6 !important; pointer-events: auto; }
+body.nopin #pin > a { opacity: 0; pointer-events: none; transition: opacity .5s; }
+body.nopin #pin:has(#tune[hidden]) { opacity: 0 !important; pointer-events: none; }
+.pright .pill { display: inline-flex; align-items: center; gap: .6rem; font: 1rem 'Space Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: .6rem .95rem; white-space: nowrap; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 99px; background: rgba(5,6,10,.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: .75; cursor: pointer; transition: opacity .3s; }
+.pright .pill:hover { opacity: 1; }
+.pright .pill .lb { font: inherit; letter-spacing: inherit; opacity: 1; }
+.pright .tuning select { font: inherit; letter-spacing: .08em; text-transform: uppercase; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.pright .tuning select option { color: #000; }
+@media (max-width: 760px) { .pright .pill { padding: .5rem .9rem; font-size: .85rem; } }
+
+/* the menu's way into a liquid page: the picture is already melted */
+.dropportal.melt { background: #000; overflow: hidden; }
+.dropportal.melt i { position: absolute; inset: -6%; background: center / cover no-repeat; filter: url(#melt); }
+@media (max-width: 760px) { #tune .tp { max-width: 9rem; } #tune { gap: .6rem; margin-right: 0; } }

@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206114007';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206114007';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206115715';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206115715';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -232,7 +232,7 @@ const BLOCK_TYPES = {
   text:    { label: 'Text', fields: [['text', 'textarea', 'Text — **bold**, *italic*, [link](https://…), blank line = new paragraph'], ['big', 'bool', 'Large'], ...layoutFields()] },
   small:   { label: 'Small text (mono)', fields: [['text', 'textarea', 'Text'], ...layoutFields()] },
   mono:    { label: 'Mono, larger', fields: [['text', 'textarea', 'Text'], ...layoutFields()] },
-  image:   { label: 'Picture', fields: [['src', 'image', 'Picture'], ['alt', 'text', 'Description (for screen readers)'], ['caption', 'text', 'Caption'], ['scale', 'number', 'Size % (empty = full)'], ...layoutFields()] },
+  image:   { label: 'Picture', fields: [['src', 'image', 'Picture'], ['alt', 'text', 'Description (for screen readers)'], ['caption', 'text', 'Caption'], ['scale', 'number', 'Size % (empty = full)'], ['hero', 'bool', 'Under the title, filling the first screen (big-title pages, as the 2nd block)'], ['under', 'bool', 'Under the moving text (Information-style pages)'], ...layoutFields()] },
   embed:   { label: 'Player / video', fields: [['url', 'url', 'Link — Spotify, SoundCloud, YouTube, Vimeo, Bandcamp embed'], ['height', 'number', 'Height px (optional)'], ...layoutFields()] },
   list:    { label: 'List (works, tracks)', fields: [['style', ['works', 'tracks'], 'Style'], ['items', 'items', 'Rows'], ['string0', 'number', 'First string (hovering a row plays it)'], ...layoutFields()] },
   harp:    { label: 'Playable harp', fields: [['caption', 'textarea', 'Caption beside it'], ...layoutFields()] },
@@ -617,6 +617,34 @@ function siteEditor(ed) {
   };
   draw();
   const add = h('button', {}, '+ menu item'); add.onclick = () => { S.menu.push({ label: 'New', to: DRAFT.pages[1]?.slug || '' }); draw(); changed('site'); };
+  ed.append(box, h('div', { class: 'addbar' }, add));
+  musicEditor(ed);
+}
+
+/* the small record player in the header: songs to upload, in playing order */
+function musicEditor(ed) {
+  const S = DRAFT.site;
+  ed.append(h('label', { class: 'k' }, 'Music player (top right, before the links)'));
+  ed.append(h('p', { class: 'hint' }, 'Upload songs here (mp3 is best — under 40 MB each). Visitors press play in the header; it keeps playing from page to page and goes on to the next song. A song whose title is the same as a name in a track list (on Arborescence, for example) plays when that name is clicked. With no songs, the player is hidden.'));
+  const box = h('div', { class: 'cards' });
+  const draw = () => {
+    box.innerHTML = '';
+    (S.music || []).forEach((m, i) => {
+      const c = h('div', { class: 'card', draggable: true, 'data-i': i });
+      const row = h('div', { class: 'body', style: 'display:grid;grid-template-columns:20px 1fr 1fr auto 28px;gap:6px;align-items:center;padding:6px 8px' });
+      const t = h('input', { type: 'text', placeholder: 'title' }); t.value = m.title || ''; t.oninput = () => { m.title = t.value; changed('site'); };
+      const f = h('input', { type: 'text', placeholder: 'media/song.mp3' }); f.value = m.src || ''; f.oninput = () => { m.src = f.value; changed('site'); };
+      const pick = h('button', {}, 'choose / upload…');
+      pick.onclick = () => pickMedia('audio', m.src, v => { m.src = v; if (!m.title) m.title = v.split('/').pop().replace(/\.[^.]+$/, '').replace(/-/g, ' '); changed('site'); draw(); });
+      const del = h('button', { title: 'Remove song' }, '✕'); del.onclick = () => { S.music.splice(i, 1); if (!S.music.length) delete S.music; draw(); changed('site'); };
+      row.append(h('span', { class: 'grip' }, '⠿'), t, f, pick, del);
+      c.append(row); box.append(c);
+      dragSort(c, i, box, (from, to) => { const [x] = S.music.splice(from, 1); S.music.splice(to, 0, x); draw(); changed('site'); });
+    });
+  };
+  draw();
+  const add = h('button', {}, '+ song');
+  add.onclick = () => pickMedia('audio', '', v => { (S.music = S.music || []).push({ title: v.split('/').pop().replace(/\.[^.]+$/, '').replace(/-/g, ' '), src: v }); changed('site'); draw(); });
   ed.append(box, h('div', { class: 'addbar' }, add));
 }
 

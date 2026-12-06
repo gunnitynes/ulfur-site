@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261206114007';
+import { HARP, STRINGS } from './harp.js?v=20261206115715';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -614,7 +614,7 @@ export class Fields {
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
         if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
-      if (this.fx === 'shape') this.reshape(); else this.burst(e.clientX, e.clientY);
+      if (this.fx === 'shape') this.reshape(); else if (this.fx === 'drop' && this.type === 'ripple') this.splash(e.clientX, e.clientY); else this.burst(e.clientX, e.clientY);
     });
     const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -839,6 +839,13 @@ export class Fields {
     this.drop(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 0.12 + s * 0.25, 0.012);
   }
   /** A singularity at (x, y) css px. */
+  /** a stone dropped into the liquid: one ring goes out, two small ones follow it */
+  splash(x, y) {
+    const X = x / innerWidth, Y = 1 - y / innerHeight, j = () => (Math.random() - 0.5) * 0.035;
+    this.drop(X, Y, 2.6, 0.05);
+    setTimeout(() => this.drop(X + j(), Y + j(), 1.2, 0.028), 230);
+    setTimeout(() => this.drop(X + j(), Y + j(), 0.7, 0.02), 520);
+  }
   burst(x, y) {
     this.bursts = (this.bursts || []).filter(b => performance.now() - b.t0 < 4200);
     if (this.bursts.length >= 6) this.bursts.shift();

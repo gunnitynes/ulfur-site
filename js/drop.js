@@ -83,6 +83,11 @@ export class Drop {
         spin.append(w);
       }
       p.append(spin);
+    } else if (o.melt) {
+      // a liquid page: the picture arrives already melted, never flat
+      p.classList.add('melt');
+      const m = document.createElement('i'); m.style.backgroundImage = `url("${o.image}")`;
+      p.append(m);
     } else p.style.backgroundImage = `url("${o.image}")`;
     document.body.append(p);
     // the picture opens UNDER the home link, menu and links, so they stay put

@@ -294,7 +294,8 @@
      "mouse_interaction": true,
      "mouse_sensitivity": 100,
      "tintAlpha": 0
-    }
+    },
+    "click": "drop"
    },
    "blocks": [
     {
@@ -303,20 +304,10 @@
      "text": "**Arborescence**"
     },
     {
-     "type": "text",
-     "width": "half",
-     "text": "[︎◦ Listen on spotify](https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww)"
-    },
-    {
-     "type": "space",
-     "size": 3
-    },
-    {
      "type": "image",
      "src": "images/arborescence.jpg",
      "alt": "Arborescence — cover",
-     "align": "center",
-     "scale": 38
+     "hero": true
     },
     {
      "type": "mono",
@@ -358,13 +349,18 @@
     {
      "type": "embed",
      "url": "https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww"
+    },
+    {
+     "type": "text",
+     "width": "half",
+     "text": "[︎◦ Listen on spotify](https://open.spotify.com/album/118CEJliIg47Jcr70y7Kww)"
     }
    ],
    "blurb": "album · 2017",
    "lens": {
     "slices": 3
    },
-   "feed": true
+   "fold": false
   },
   {
    "slug": "works",

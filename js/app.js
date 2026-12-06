@@ -6,11 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206114007';
-import { Fields } from './fields.js?v=20261206114007';
-import { Phrase, Dream } from './play.js?v=20261206114007';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261206114007';
-import { Drop } from './drop.js?v=20261206114007';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206115715';
+import { Fields } from './fields.js?v=20261206115715';
+import { Phrase, Dream } from './play.js?v=20261206115715';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261206115715';
+import { Drop } from './drop.js?v=20261206115715';
+import { TUNE } from './tune.js?v=20261206115715';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -81,7 +82,7 @@ async function route(first = false, keepScroll = false) {
   const wasLens = fields.type === 'kaleidoscope';
   const portal = viaPortal; viaPortal = false;
   // a page that opens already folded (Works) is never shown as a flat picture
-  const straight = next.fold === false && next.backdrop?.type === 'kaleidoscope';
+  const straight = next.fold === false;
   if (!first && changed) {
     page.classList.add('out');
     if (portal) await wait(60);
@@ -154,7 +155,8 @@ function drawOrbs() {
   const items = (SITE.site.menu || []).filter(m => m.label && !m.hidden && !/^(https?:|mailto:)/.test(m.to))
     .map(m => ({ m, p: SITE.pages.find(p => p.slug === m.to) })).filter(x => x.p && (!x.p.hidden || PREVIEW))
     .map(({ m, p }) => ({ slug: p.slug, label: m.label, blurb: p.blurb || '', image: p.lens?.image || p.backdrop?.image || 'images/quarry-texture.jpg', slices: p.lens?.slices ?? 6, here: p === PAGE,
-      kal: p.fold === false && p.backdrop?.type === 'kaleidoscope' ? (p.backdrop.params?.slices ?? 24) : 0 }));
+      kal: p.fold === false && p.backdrop?.type === 'kaleidoscope' ? (p.backdrop.params?.slices ?? 24) : 0,
+      melt: p.fold === false && p.backdrop?.type === 'ripple' }));
   nav.set(items);
   nav.setMode(PAGE.slug === 'index' ? 'home' : 'dock');
   document.body.dataset.page = PAGE.slug;
@@ -199,12 +201,34 @@ function wireMenu() {
 
 function drawPin() {
   const pin = $('#pin'); pin.innerHTML = '';
+  // the small record player comes first; it is the same element on every page
+  pin.append(TUNE.node()); TUNE.set(SITE.site.music);
   for (const m of SITE.site.menu || []) {
     if (!m.label || m.hidden || !/^(https?:|mailto:)/.test(m.to)) continue;
     const a = el('a'); a.href = m.to; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.label;
     pin.append(a);
   }
 }
+
+function markSong() {
+  const m = TUNE.now, on = TUNE.playing;
+  page.querySelectorAll('.list li.song').forEach(li => li.classList.toggle('now', on && !!m && TUNE.find(li.querySelector('.t')?.textContent) === TUNE.i));
+}
+document.addEventListener('tune', markSong);
+
+/* on a work's own page the text is a card over the mirrors: a click anywhere
+   outside it closes it, back to the list of works */
+let navWasOpen = false;
+addEventListener('pointerdown', () => { navWasOpen = !!nav?.open; }, true);
+addEventListener('click', e => {
+  if (!PAGE?.work || e.defaultPrevented || navWasOpen) return;
+  if (e.target.closest('a,button,input,select,label,textarea,iframe,#drop,#menu,#pin,#sound,#stay,#gift')) return;
+  const col = page.querySelector('.column'); if (!col) return;
+  const r = col.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right) return;      // inside the glass strip
+  const back = (PAGE.blocks || []).map(b => /\]\((#[\w-]+)\)/.exec(b.text || '')?.[1]).find(Boolean);
+  location.hash = back || '#works';
+});
 
 /* the small line written above a name in the mirrors */
 const typeSub = it => [it.year, it.note].filter(Boolean).join(' · ').replace(/<[^>]+>|\*/g, '').slice(0, 30);
@@ -249,6 +273,7 @@ addEventListener('scroll', stayScroll, { passive: true });
 
 function render() {
   rings = []; instruments = []; magnets = []; drifts = []; strings = null;
+  TUNE.node(); TUNE.set(SITE.site.music);            // before the lists, so their names know their songs
   page.innerHTML = '';
   const L = PAGE.layout || 'column';
   if (LAYOUTS[L]) page.append(LAYOUTS[L](PAGE));
@@ -287,6 +312,11 @@ const LAYOUTS = {
       hero.style.setProperty('--n', Math.max(6, (t.querySelector('b')?.textContent || t.textContent).trim().length));
     }
     if (all[k] && all[k][0].type === 'text' && (all[k][0].text || '').length < 140 && /\]\(/.test(all[k][0].text)) { const n = mk(...all[k]); n.classList.add('herolink'); hero.append(n); k++; }
+    // a picture marked "hero" sits under the title and fills the rest of the first screen
+    if (all[k] && all[k][0].type === 'image' && all[k][0].hero) {
+      const f = mk(...all[k]); f.classList.add('heropic'); f.querySelector('img').loading = 'eager';
+      f.querySelector('img').style.width = ''; hero.append(f); wrap.classList.add('pichero'); k++;
+    }
     hero.append(el('div', 'cue'));
     wrap.append(hero);
     const flow = el('div', 'flow');
@@ -343,7 +373,7 @@ const LAYOUTS = {
     const vig = el('div', 'vignette');
     const disc = el('div', 'pdisc');
     const head = el('header', 'phead'), foot = el('footer', 'pfoot');
-    const tabs = el('div', 'ptabs');
+    const tabs = el('div', 'ptabs'), right = el('div', 'pright');
     const tab = (m, label) => { const t = button(label); t.dataset.m = m; t.onclick = () => setPlayMode(m); tabs.append(t); return t; };
     tab('play', 'play'); tab('resonance', 'resonance');
     const playCtl = el('div', 'pctl play'), resoCtl = el('div', 'pctl resonance');
@@ -366,15 +396,17 @@ const LAYOUTS = {
     // sources as the same pills, with the resonance slider at the end of the line
     // …and in play, every instrument button on that same line too
     const tun = playCtl.querySelector('.tuning');
-    if (tun) { tun.classList.add('pill'); tabs.append(tun); }
     playCtl.querySelectorAll('.controls > button').forEach(b => { b.classList.add('pill', 'play-only'); tabs.append(b); });
     playCtl.querySelector('.controls')?.remove();
     const con = resoCtl.querySelector('.console');
     if (con) {
       con.querySelectorAll('.src').forEach(s => { s.classList.add('pill', 'reso-only'); tabs.append(s); });
-      const amt = con.querySelector('.amt'); if (amt) { amt.classList.add('reso-only', 'pamt'); foot.append(amt); }
+      const amt = con.querySelector('.amt'); if (amt) { amt.classList.add('reso-only', 'pamt'); right.append(amt); }
       con.remove();
     }
+    // tuning sits at the far right of the line, after the resonance slider
+    if (tun) { tun.classList.add('pill'); right.append(tun); }
+    foot.append(right);
     foot.append(tabs, playCtl, resoCtl);
     // a quick loading mark until the photograph and the harp's face are in
     const wait = el('div', 'ploading'); wait.innerHTML = '<i></i><span>loading</span>';
@@ -680,6 +712,13 @@ const BLOCKS = {
       body.append(t);
       if (it.note) body.append(html('div', 'n', md(it.note)));
       li.append(y, body);
+      // a name with an uploaded song plays it
+      if (!live && TUNE.find(it.title) >= 0) {
+        li.classList.add('song'); li.tabIndex = 0; li.setAttribute('role', 'button');
+        const go = () => TUNE.pick(TUNE.find(it.title));
+        li.addEventListener('click', go);
+        li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      }
       li.addEventListener('pointerenter', () => {
         // within a list one name gives way to the next; the picture only
         // comes back when you leave the list (between RECORDS and COMPOSITIONS)
