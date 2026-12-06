@@ -194,3 +194,10 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
   - The x-ray is gone: there is no slider, and the photographed harp never fades to x-ray.
   - **◦ loop it** plays the recorded phrase round and round on its own length. While it loops, **◦ add a layer** records on top. The layer is placed at its moment in the loop and joins it at the next turn, and the loop's own playback is never recorded into it.
   - "leave it in a link" shares the layered loop.
+
+## Round 14
+- An image block with `"under": true` in a manifesto page sits under the moving text (Information's painting).
+- Segulharpa ends with the SoundCloud embed, then two small links: listen on soundcloud and play the segulharpa.
+- Play shows a small loading mark until the photo and harp face have loaded (8 s cap).
+- "Let it dream" is gone. All Play buttons are short pills on one line.
+- In resonance with the drone on, holding the sand bends the drone: toward the centre it slows (down to an octave) and feeds the strings more; on release it eases back.
