@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206112026';
-import { Fields } from './fields.js?v=20261206112026';
-import { Phrase, Dream } from './play.js?v=20261206112026';
-import { instrumentBlock, DISC } from './instrument.js?v=20261206112026';
-import { Drop } from './drop.js?v=20261206112026';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206114007';
+import { Fields } from './fields.js?v=20261206114007';
+import { Phrase, Dream } from './play.js?v=20261206114007';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261206114007';
+import { Drop } from './drop.js?v=20261206114007';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -323,6 +323,7 @@ const LAYOUTS = {
       if (b.type === 'space' || b.type === 'bullets') return;
       const n = mk(b, i); if (!n) return;
       if (b.type === 'text' && !titled && /^\*\*[^*]+\*\*$/.test((b.text || '').trim())) { titled = true; n.classList.add('vtitle'); wrap.style.setProperty('--n', n.textContent.trim().length); wrap.append(n); return; }
+      if (b.type === 'image' && b.under) { n.classList.add('under'); left.append(n); return; }
       if (b.type === 'image') { n.classList.add('capsule'); right.append(n); return; }
       if (b.type === 'text') { n.classList.add('filings'); filings(n); }
       if (b.type === 'small') n.classList.add('coda');
@@ -363,8 +364,11 @@ const LAYOUTS = {
     });
     // one footer line: play | resonance | tuning, and in resonance the three
     // sources as the same pills, with the resonance slider at the end of the line
+    // …and in play, every instrument button on that same line too
     const tun = playCtl.querySelector('.tuning');
     if (tun) { tun.classList.add('pill'); tabs.append(tun); }
+    playCtl.querySelectorAll('.controls > button').forEach(b => { b.classList.add('pill', 'play-only'); tabs.append(b); });
+    playCtl.querySelector('.controls')?.remove();
     const con = resoCtl.querySelector('.console');
     if (con) {
       con.querySelectorAll('.src').forEach(s => { s.classList.add('pill', 'reso-only'); tabs.append(s); });
@@ -372,7 +376,14 @@ const LAYOUTS = {
       con.remove();
     }
     foot.append(tabs, playCtl, resoCtl);
-    wrap.append(photo, vig, disc, head, foot);
+    // a quick loading mark until the photograph and the harp's face are in
+    const wait = el('div', 'ploading'); wait.innerHTML = '<i></i><span>loading</span>';
+    wrap.classList.add('loading');
+    const face = new Image(); face.src = FACE.src;
+    const ready = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
+    Promise.race([Promise.all([ready(photo), ready(face)]), new Promise(r => setTimeout(r, 8000))])
+      .then(() => requestAnimationFrame(() => wrap.classList.remove('loading')));
+    wrap.append(photo, vig, disc, head, foot, wait);
     // the photo is scaled so the disc is a good size, and placed so the disc is
     // in the middle of the screen; the playable disc is laid exactly on it
     const place = () => {
@@ -433,9 +444,34 @@ function sandAt(e) {
   if (!(r < 1.05)) return null;
   let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI;              // clockwise from the top, as the rim is drawn
   const s = Math.round(a / (2 * Math.PI) * STRINGS) % STRINGS;
-  const h = 1 + Math.min(5, Math.floor((1 - Math.min(1, r)) * 6));      // deeper into the plate, higher harmonics
-  return { s, h };
+  // the disc covers the middle of the plate, so depth is measured across the ring of sand that shows
+  const inner = 1 / 1.55, u = Math.max(0, Math.min(1, (r - inner) / (1 - inner)));
+  const h = 1 + Math.min(5, Math.floor((1 - u) * 6));                    // deeper towards the disc, higher harmonics
+  return { s, h, r: u };
 }
+
+/* …and with a drone (or your own sound) playing, the sand also BENDS it:
+   towards the middle of the plate the recording slows and sinks, up to an
+   octave, like a tape held back, and pours more of itself into the strings.
+   Let go and it drifts back to where it was. */
+let droneWant = 1, droneSendWant = 0.8;
+function bendDrone(r) {
+  if (!HARP.droneOn || !HARP.droneEl) return;
+  droneWant = 0.5 * Math.pow(2, r);                                      // rim: as recorded · middle: an octave down
+  droneSendWant = 0.8 + (1 - r) * 1.0;
+}
+setInterval(() => {
+  const d = HARP.droneEl; if (!d || !HARP.on) return;
+  const held = sandHand.size && HARP.droneOn;
+  const want = held ? droneWant : 1, send = held ? droneSendWant : 0.8;
+  const now = d.playbackRate || 1;
+  if (Math.abs(want - now) < 0.002) { if (now !== want) d.playbackRate = want; }
+  else {
+    d.preservesPitch = d.webkitPreservesPitch = d.mozPreservesPitch = false;   // pitch moves with speed, like tape
+    d.playbackRate = now + (want - now) * (held ? 0.12 : 0.04);
+  }
+  if (HARP.droneOn && HARP.droneSend) HARP.droneSend.gain.setTargetAtTime(send, HARP.ctx.currentTime, 0.3);
+}, 40);
 addEventListener('pointerdown', async e => {
   if (PAGE?.layout !== 'play' || e.button > 0) return;
   if (e.target.closest?.('a,button,input,select,label,.pdisc,#drop,#sound,#menu,.ptabs,.pfoot')) return;
@@ -443,6 +479,7 @@ addEventListener('pointerdown', async e => {
   if (!HARP.on) await soundOn();
   sandHand.set(e.pointerId, { ...at, x: e.clientX, y: e.clientY, t: performance.now(), p: 0.35 });
   HARP.touch(at.s, 0.35, at.h);
+  bendDrone(at.r);
 });
 addEventListener('pointermove', e => {
   const hd = sandHand.get(e.pointerId); if (!hd) return;
@@ -453,6 +490,7 @@ addEventListener('pointermove', e => {
   if (at.s !== hd.s) { HARP.release(hd.s); hd.s = at.s; }
   hd.p += (p - hd.p) * 0.4; hd.h = at.h; hd.x = e.clientX; hd.y = e.clientY; hd.t = now;
   HARP.touch(hd.s, hd.p, hd.h);
+  bendDrone(at.r);
 }, { passive: true });
 const sandUp = e => { const hd = sandHand.get(e.pointerId); if (hd) { HARP.release(hd.s); sandHand.delete(e.pointerId); } };
 addEventListener('pointerup', sandUp); addEventListener('pointercancel', sandUp);
@@ -889,7 +927,6 @@ function setDroneWanted(on) { localStorage.setItem('ulfur.drone', on ? 'on' : 'o
 
 async function soundOn() {
   await HARP.start();
-  Dream.watch();
   if (PAGE?.drone && droneWanted()) HARP.setDrone(true);
   syncSound();
 }

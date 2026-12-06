@@ -9,7 +9,7 @@
               aftertouch / mod wheel climb the harmonics, pedal holds).
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261206112026';
+import { HARP, STRINGS } from './harp.js?v=20261206114007';
 
 /* ── Phrase: a performance as a list of events ───────────────────── */
 export const Phrase = {

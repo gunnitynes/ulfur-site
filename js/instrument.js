@@ -9,8 +9,8 @@
    harmonic their magnet chose, and the red lights of the drivers.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261206112026';
-import { Phrase, Tape, Dream, Midi } from './play.js?v=20261206112026';
+import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261206114007';
+import { Phrase, Tape, Dream, Midi } from './play.js?v=20261206114007';
 
 const TAU = Math.PI * 2;
 
@@ -344,12 +344,11 @@ export function instrumentBlock(b, ctx) {
   const bar = document.createElement('div'); bar.className = 'reso controls';
   const B = (label, title) => { const x = document.createElement('button'); x.textContent = label; x.title = title || ''; bar.append(x); return x; };
 
-  const rec = B('◦ record a phrase', 'Records what your hands do — up to 90 seconds');
-  const play = B('◦ play it back'); play.disabled = true;
-  const loop = B('◦ loop it', 'Plays your phrase round and round. While it loops, “add a layer” records on top of it'); loop.disabled = true;
-  const leave = B('◦ leave it in a link', 'Copies a link: whoever opens it hears the harp play your phrase'); leave.disabled = true;
-  const tape = B('◦ record the sound', 'Records the audio and saves it as a file');
-  const dream = B('◦ let it dream', 'The harp plays itself, following the ratios between its strings');
+  const rec = B('◦ record', 'Record a phrase: what your hands do, up to 90 seconds');
+  const play = B('◦ play back', 'Play your phrase once'); play.disabled = true;
+  const loop = B('◦ loop', 'Plays your phrase round and round. While it loops, “add a layer” records on top of it'); loop.disabled = true;
+  const leave = B('◦ share link', 'Copies a link: whoever opens it hears the harp play your phrase'); leave.disabled = true;
+  const tape = B('◦ record audio', 'Records the sound and saves it as a file');
   const midi = Midi.supported() ? B('◦ midi', 'Play it from a keyboard: velocity = pressure, aftertouch / mod wheel climb the harmonics, pedal holds') : null;
   const tun = document.createElement('label'); tun.className = 'tuning';
   const sel = document.createElement('select');
@@ -367,9 +366,9 @@ export function instrumentBlock(b, ctx) {
   const sync = () => {
     const L = looping();
     loop.classList.toggle('on', L);
-    loop.textContent = L ? `• looping · ${(Phrase.playing.ph.dur / 1000).toFixed(1)} s` : '◦ loop it';
-    if (!Phrase.rec) { rec.textContent = L ? '◦ add a layer' : '◦ record a phrase'; rec.classList.remove('on'); }
-    if (!Phrase.playing || L) play.textContent = '◦ play it back';
+    loop.textContent = L ? `• loop · ${(Phrase.playing.ph.dur / 1000).toFixed(1)} s` : '◦ loop';
+    if (!Phrase.rec) { rec.textContent = L ? '◦ add a layer' : '◦ record'; rec.classList.remove('on'); }
+    if (!Phrase.playing || L) play.textContent = '◦ play back';
     play.disabled = loop.disabled = leave.disabled = !phrase;
   };
   let recording = false;
@@ -392,7 +391,7 @@ export function instrumentBlock(b, ctx) {
     const t0 = performance.now();
     timer = setInterval(() => {
       if (!Phrase.rec) return finish();
-      rec.textContent = r.over ? '■ stop layering' : `■ stop · ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+      rec.textContent = r.over ? '■ stop layer' : `■ stop · ${((performance.now() - t0) / 1000).toFixed(0)} s`;
     }, 250);
   };
   play.onclick = () => {
@@ -418,21 +417,18 @@ export function instrumentBlock(b, ctx) {
   };
   tape.onclick = async () => {
     if (Tape.mr) {
-      const blob = await Tape.stop(); tape.textContent = '◦ record the sound'; tape.classList.remove('on');
+      const blob = await Tape.stop(); tape.textContent = '◦ record audio'; tape.classList.remove('on');
       if (blob && blob.size) Tape.save(blob);
     } else {
-      await Tape.start(); tape.textContent = '■ stop and save'; tape.classList.add('on');
+      await Tape.start(); tape.textContent = '■ save audio'; tape.classList.add('on');
     }
   };
-  dream.onclick = async () => { if (!HARP.on) await ctx.soundOn(); Dream.toggle(); };
-  const syncDream = on => { dream.classList.toggle('on', on); dream.textContent = on ? '• dreaming' : '◦ let it dream'; };
-  Dream.onChange(syncDream); syncDream(Dream.on);
   if (midi) midi.onclick = async () => {
     if (!HARP.on) await ctx.soundOn();
     const ok = await Midi.enable();
     midi.classList.toggle('on', ok);
     const ins = Midi.inputs();
-    midi.textContent = ok ? `• midi${ins.length ? ' · ' + ins[0].slice(0, 22) : ' · plug something in'}` : '◦ midi (not allowed)';
+    midi.textContent = ok ? `• midi${ins.length ? ' · ' + ins[0].slice(0, 12) : ' · plug in'}` : '◦ midi (blocked)';
   };
   if (b.caption) { const cap = document.createElement('small'); cap.className = 'caption'; cap.innerHTML = ctx.md(b.caption); wrap.append(cap); }
   return { node: wrap, inst };

@@ -132,6 +132,13 @@
      "text": "Úlfur Hansson is an Icelandic Brooklyn based solo musician, film composer and sound artist.\nRecent commissions have included works for the Tectonics festival curated by Ilan Volkov, The Icelandic Symphonic Orchestra, L’Orchestre De Radio France, and the Kronos Quartet. A piece written for an early prototype of the magnetic harp earned him the award of *Composer of the Year* at the International Rostrum of Composers.\nHe has performed and collaborated with Gyða Valtýsdóttir, Nordic Affect, Kronos Quartet and Jónsi, among others. The Segulharpa has been part of Björk’s *Cornucopia* show."
     },
     {
+     "type": "image",
+     "src": "images/painting-tm-davy.jpg",
+     "alt": "Úlfur Hansson — painting by TM Davy",
+     "caption": "painting by TM Davy",
+     "under": true
+    },
+    {
      "type": "bullets",
      "count": 3
     },
@@ -175,11 +182,6 @@
      "text": "**Segulharpa** Magnetic Harp"
     },
     {
-     "type": "text",
-     "width": "half",
-     "text": "[︎◦ listen on soundcloud](https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds)"
-    },
-    {
      "type": "space",
      "size": 2
     },
@@ -211,6 +213,14 @@
     {
      "type": "embed",
      "url": "https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds"
+    },
+    {
+     "type": "small",
+     "text": "[◦ listen on soundcloud](https://soundcloud.com/ulfurh/sets/segulharpa-first-sounds)"
+    },
+    {
+     "type": "small",
+     "text": "[play the segulharpa](#play)"
     }
    ],
    "blurb": "the electromagnetic harp",
