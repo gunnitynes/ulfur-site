@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206011015';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206011015';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206105049';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206105049';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -503,6 +503,7 @@ function pageTab(ed, pg) {
   row.append(h('span', {}, 'string'), r, o); sw.append(row); ed.append(sw);
   ed.append(field(pg, 'drone', 'bool', 'Play the drone recording on this page (when sound is on)'));
   if (!isFront) ed.append(field(pg, 'keepFloat', 'bool', 'Keep the front page’s floating picture, in exactly the same place (it stays still while the page changes around it)'));
+  if (!isFront && pg.keepFloat) ed.append(field(pg, 'floatLink', 'text', 'Clicking that picture here opens… (e.g. #play — leave empty for nothing)'), field(pg, 'floatHint', 'text', 'Word shown under it on hover (default: play it)'));
   if (!isFront) ed.append(field(pg, 'hidden', 'bool', 'Hidden — only visible here in the studio'));
   if (!isFront) {
     const del = h('button', {}, 'delete this page');

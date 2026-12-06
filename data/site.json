@@ -194,10 +194,6 @@
     },
     {
      "type": "small",
-     "text": "[play it](#play)"
-    },
-    {
-     "type": "small",
      "text": "The player can shift the vibrational patterns between harmonic intervals, so each string is able to produce high or low pitched sounds, depending on how hard the player presses a given key. The sensors are illuminated with brilliant white lights, glowing brighter as the player presses harder down on the surface.\n\nThe vibrations are carried through the circular harp, so that the strings have influence over each other, creating a kind of eco-system where no two chords will share the exact same sound.\n\nIt is also possible to channel external audio through the instrument, generating lush reverberant tones as the strings resonate with the input signal."
     },
     {
@@ -227,7 +223,8 @@
     "slices": 12
    },
    "feed": true,
-   "keepFloat": true
+   "keepFloat": true,
+   "floatLink": "#play"
   },
   {
    "slug": "play",

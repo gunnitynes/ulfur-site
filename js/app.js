@@ -6,11 +6,11 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206011015';
-import { Fields } from './fields.js?v=20261206011015';
-import { Phrase, Dream } from './play.js?v=20261206011015';
-import { instrumentBlock, DISC } from './instrument.js?v=20261206011015';
-import { Drop } from './drop.js?v=20261206011015';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206105049';
+import { Fields } from './fields.js?v=20261206105049';
+import { Phrase, Dream } from './play.js?v=20261206105049';
+import { instrumentBlock, DISC } from './instrument.js?v=20261206105049';
+import { Drop } from './drop.js?v=20261206105049';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -229,13 +229,18 @@ function placeStay() {
     S.replaceChildren(BLOCKS.float(fb)); S.dataset.src = JSON.stringify(fb);
   }
   S.classList.toggle('gone', !keep);
-  S.dataset.mode = home ? 'home' : 'guest';
+  S.dataset.mode = home ? 'home' : PAGE.floatLink ? 'door' : 'guest';
+  const f = S.querySelector('.float');
+  if (f) {
+    let hint = f.querySelector('.hint'); if (!hint) { hint = el('span', 'hint'); f.append(hint); }
+    hint.textContent = !home && PAGE.floatLink ? (PAGE.floatHint || 'play it') : '';
+  }
   stayScroll();
 }
 // on a guest page the harp sits where it was, then rides up with the page as you scroll
 function stayScroll() {
   const S = $('#stay'); if (!S) return;
-  S.style.transform = S.dataset.mode === 'guest' ? `translateY(${-scrollY}px)` : '';
+  S.style.transform = S.dataset.mode !== 'home' ? `translateY(${-scrollY}px)` : '';
 }
 addEventListener('scroll', stayScroll, { passive: true });
 
@@ -618,7 +623,13 @@ const BLOCKS = {
       d.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg'); d.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg');
     });
     d.addEventListener('pointerleave', () => { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); });
+    // the front page: the harp is also the menu. A page that keeps it (Segulharpa)
+    // can make it a door instead (floatLink, e.g. #play)
+    let wasOpen = false;
+    d.addEventListener('pointerdown', () => { wasOpen = nav?.open; });     // before the menu's own outside-click closes it
     d.addEventListener('click', () => {
+      if (PAGE !== SITE.pages[0] && PAGE.floatLink) { location.hash = PAGE.floatLink.replace(/^#/, ''); return; }
+      if (PAGE === SITE.pages[0] && nav?.ok !== false) nav?.toggle(!wasOpen);
       d.classList.add('press'); clearTimeout(d.kt); d.kt = setTimeout(() => d.classList.remove('press'), 420);
       const w = el('i', 'wave'); d.append(w); setTimeout(() => w.remove(), 2900);
       if (HARP.on) HARP.strike(PAGE.string ?? 0, 0.32);
