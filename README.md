@@ -209,3 +209,10 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - Backdrop `"click": "drop"` on a liquid page: a click drops a stone (one ring, then two small ones).
 - On a work page, a click outside the text strip goes back to Works.
 - Play: tuning sits at the far right of the bottom line, after the resonance slider.
+
+## Studio improvements (after round 15)
+- Field tab: "A click on the background" picks `backdrop.click`. Page tab: "Arrives with its field already moving" (`fold: false`) and "Hide the Twitter / Instagram links" (`hidePin`).
+- Music player section: each song says which track name it plays from. Titles suggest the existing track names, and a list shows the names that have no song yet.
+- Media: ✕ removes a file at the next publish (a git tree entry with `sha: null`), but only if nothing uses it (`usedBy()`, plus `CODE_FILES`). Audio over 15 MB, or WAV/AIFF/FLAC, asks first.
+- GitHub key dialog: step-by-step guide with a direct link. "Save and test" checks the key can write and explains a 401 or 404.
+- The studio saves `site.json` with `JSON.stringify(…, null, 1)`, the same format as the repo, so a publish only changes what changed.

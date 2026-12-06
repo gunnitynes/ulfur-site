@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206115715';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206115715';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206120507';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206120507';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -18,6 +18,10 @@ let BASE = '';             // JSON of what was loaded/published (to know if dirt
 let BASE_SHA = null;       // GitHub blob sha of data/site.json when loaded
 let MEDIA = { images: [], audio: [] };
 const PENDING = new Map(); // path → { blob, url, b64, kind }
+const DELETED = new Set(JSON.parse(localStorage.getItem('ulfur.studio.deleted') || '[]'));   // published files to remove at the next publish
+const saveDeleted = () => localStorage.setItem('ulfur.studio.deleted', JSON.stringify([...DELETED]));
+// files the site's own code uses, whatever the content says
+const CODE_FILES = ['images/quarry.jpg', 'images/quarry-texture.jpg', 'images/segulharpa-face.jpg', 'media/harp_drones.mp3'];
 const UI = { panel: 'page', page: 0, tab: 'blocks', sel: null, folded: new Set() };
 const UNDO = [], REDO = [];
 const pv = $('#pv');
@@ -78,10 +82,10 @@ function undo(dir = -1) {
   UI.page = Math.min(UI.page, DRAFT.pages.length - 1);
   renderAll(); sendSite(); status();
 }
-function dirty() { return JSON.stringify(DRAFT) !== BASE || PENDING.size > 0; }
+function dirty() { return JSON.stringify(DRAFT) !== BASE || PENDING.size > 0 || DELETED.size > 0; }
 function status(msg) {
   const s = $('#status');
-  s.textContent = msg || (dirty() ? `draft — not published yet${PENDING.size ? ` · ${PENDING.size} new file${PENDING.size > 1 ? 's' : ''}` : ''}` : 'everything is published');
+  s.textContent = msg || (dirty() ? `draft — not published yet${PENDING.size ? ` · ${PENDING.size} new file${PENDING.size > 1 ? 's' : ''}` : ''}${DELETED.size ? ` · ${DELETED.size} to remove` : ''}` : 'everything is published');
   s.classList.toggle('dirty', !msg && dirty());
   $('#publish').disabled = !dirty();
   $('#account').textContent = token() ? '● github' : '○ sign in';
@@ -141,7 +145,7 @@ function wire() {
     $('#pvFrameWrap').classList.toggle('phone', b.dataset.dev === 'phone');
   });
   $('#pvOpen').onclick = () => { const w = open('../index.html?preview' + (DRAFT.pages[UI.page] ? '#' + DRAFT.pages[UI.page].slug : ''), '_blank'); w && w.addEventListener('load', () => setTimeout(() => w.postMessage({ type: 'site', site: withBlobs(DRAFT) }, '*'), 400)); };
-  $('#exportBtn').onclick = () => download('site.json', JSON.stringify(DRAFT, null, 2));
+  $('#exportBtn').onclick = () => download('site.json', JSON.stringify(DRAFT, null, 1) + '\n');
   $('#importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const d = JSON.parse(await f.text()); if (!d.pages || !d.site) throw new Error('not a site.json'); DRAFT = d; changed('site', { rerender: true }); toast('Imported ' + f.name); }
@@ -150,7 +154,7 @@ function wire() {
   $('#discard').onclick = async () => {
     if (!dirty() || !confirm('Throw away the draft and load the published site?')) return;
     localStorage.removeItem(LS.draft); localStorage.removeItem(LS.base);
-    PENDING.clear(); await idbClear();
+    PENDING.clear(); await idbClear(); DELETED.clear(); saveDeleted();
     DRAFT = await loadPublished(); BASE = JSON.stringify(DRAFT);
     renderAll(); sendSite(); status();
   };
@@ -385,6 +389,13 @@ function fieldTab(ed, pg) {
     changed('backdrop'); changed('site'); renderEditor();
   };
   ed.append(h('label', { class: 'k' }, 'Kind of field'), sel);
+  // what a click on the empty field does (fields.js: bd.click)
+  const CLICKS = [['', 'the usual for this kind'], ['singularity', 'a burst — the picture folds into spinning mirrors'], ['shatter', 'shatter — it cracks into shards that settle back'],
+    ...(bd.type === 'ripple' ? [['drop', 'a stone — rings go out through the liquid']] : []), ...(bd.type === 'field' ? [['shape', 'a new shape for the magnet ring']] : []), ['none', 'nothing']];
+  const ck = h('select'); CLICKS.forEach(([v, l]) => ck.append(h('option', { value: v }, l)));
+  ck.value = CLICKS.some(([v]) => v === bd.click) ? bd.click || '' : '';
+  ck.onchange = () => { if (ck.value) bd.click = ck.value; else delete bd.click; changed('backdrop'); changed('site'); };
+  if (bd.type !== 'none') ed.append(h('label', { class: 'k' }, 'A click on the background'), ck);
   ed.append(h('p', { class: 'hint' }, 'Every field listens to the harp: string energies and loudness reach the shader, so what visitors play changes what they see.'));
 
   if (bd.type === 'kaleidoscope') {
@@ -490,6 +501,13 @@ function pageTab(ed, pg) {
   ed.append(field(ln, 'slices', 'number', 'Mirrors — how many slices this page’s lens (and the home kaleidoscope, while hovered) folds into', () => { if (!Object.keys(ln).length) delete pg.lens; }));
   ed.append(field(pg, 'feed', 'bool', 'Pictures pour into the field as you scroll past them'));
   ed.append(field(pg, 'typefeed', 'bool', 'Hovering a list row writes its title into the field (best on a kaleidoscope)'));
+  if (!isFront) {
+    ed.append(h('label', { class: 'k' }, 'Arrives with its field already moving — never shown as a flat picture first'));
+    const fo = h('input', { type: 'checkbox' }); fo.checked = pg.fold === false;
+    fo.onchange = () => { if (fo.checked) pg.fold = false; else delete pg.fold; changed('site'); };
+    ed.append(fo);
+    ed.append(field(pg, 'hidePin', 'bool', 'Hide the Twitter / Instagram links on this page (the music player stays)'));
+  }
   ed.append(h('label', { class: 'k' }, 'Glass strip behind the text'));
   const gl = h('input', { type: 'checkbox' }); gl.checked = pg.glass !== false;
   gl.onchange = () => { if (gl.checked) delete pg.glass; else pg.glass = false; changed('site'); };
@@ -621,51 +639,111 @@ function siteEditor(ed) {
   musicEditor(ed);
 }
 
+/* names in track lists (rows without a link) — the same matching as js/tune.js */
+const normName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>|\*/g, '').toLowerCase().replace(/[^a-z0-9þðæö]+/g, ' ').trim();
+function trackNames() {
+  const out = [];
+  DRAFT.pages.forEach(p => (p.blocks || []).forEach(b => {
+    if (b.type !== 'list' || b.hidden) return;
+    (b.items || []).forEach((it, k) => { if (it.title && !it.link && !it.hidden) out.push({ page: p.title, n: String(k + 1).padStart(2, '0'), title: it.title }); });
+  }));
+  return out;
+}
 /* the small record player in the header: songs to upload, in playing order */
 function musicEditor(ed) {
   const S = DRAFT.site;
   ed.append(h('label', { class: 'k' }, 'Music player (top right, before the links)'));
   ed.append(h('p', { class: 'hint' }, 'Upload songs here (mp3 is best — under 40 MB each). Visitors press play in the header; it keeps playing from page to page and goes on to the next song. A song whose title is the same as a name in a track list (on Arborescence, for example) plays when that name is clicked. With no songs, the player is hidden.'));
   const box = h('div', { class: 'cards' });
+  const names = trackNames();
+  const dl = h('datalist', { id: 'trackNames' }); names.forEach(x => dl.append(h('option', { value: x.title }, x.page)));
+  const spare = h('p', { class: 'hint' });
   const draw = () => {
     box.innerHTML = '';
+    const used = new Set((S.music || []).map(m => normName(m.title)));
+    const without = names.filter(x => !used.has(normName(x.title)));
+    spare.textContent = without.length ? 'Track names with no song yet: ' + without.map(x => x.title).join(', ') : names.length ? 'Every track name has a song.' : '';
     (S.music || []).forEach((m, i) => {
       const c = h('div', { class: 'card', draggable: true, 'data-i': i });
       const row = h('div', { class: 'body', style: 'display:grid;grid-template-columns:20px 1fr 1fr auto 28px;gap:6px;align-items:center;padding:6px 8px' });
-      const t = h('input', { type: 'text', placeholder: 'title' }); t.value = m.title || ''; t.oninput = () => { m.title = t.value; changed('site'); };
+      const t = h('input', { type: 'text', placeholder: 'title', list: 'trackNames' }); t.value = m.title || '';
+      const where = h('div', { class: 'hint', style: 'grid-column:2/-1;margin:0' });
+      const say = () => {
+        const hit = names.filter(x => normName(x.title) === normName(m.title));
+        where.textContent = hit.length ? '▸ plays when visitors click ' + hit.map(x => `“${x.title}” (${x.page} · ${x.n})`).join(', ') : 'Only in the player — no track name matches this title. Pick one from the suggestions to link it.';
+        where.style.color = hit.length ? '' : '#c9a24a';
+      };
+      say();
+      t.oninput = () => { m.title = t.value; say(); changed('site'); };
+      t.onchange = () => draw();
       const f = h('input', { type: 'text', placeholder: 'media/song.mp3' }); f.value = m.src || ''; f.oninput = () => { m.src = f.value; changed('site'); };
       const pick = h('button', {}, 'choose / upload…');
       pick.onclick = () => pickMedia('audio', m.src, v => { m.src = v; if (!m.title) m.title = v.split('/').pop().replace(/\.[^.]+$/, '').replace(/-/g, ' '); changed('site'); draw(); });
       const del = h('button', { title: 'Remove song' }, '✕'); del.onclick = () => { S.music.splice(i, 1); if (!S.music.length) delete S.music; draw(); changed('site'); };
-      row.append(h('span', { class: 'grip' }, '⠿'), t, f, pick, del);
+      row.append(h('span', { class: 'grip' }, '⠿'), t, f, pick, del, where);
       c.append(row); box.append(c);
       dragSort(c, i, box, (from, to) => { const [x] = S.music.splice(from, 1); S.music.splice(to, 0, x); draw(); changed('site'); });
     });
   };
   draw();
   const add = h('button', {}, '+ song');
-  add.onclick = () => pickMedia('audio', '', v => { (S.music = S.music || []).push({ title: v.split('/').pop().replace(/\.[^.]+$/, '').replace(/-/g, ' '), src: v }); changed('site'); draw(); });
-  ed.append(box, h('div', { class: 'addbar' }, add));
+  add.onclick = () => pickMedia('audio', '', v => {
+    // a file named like a track gets that track's exact name
+    const guess = v.split('/').pop().replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, '').replace(/-/g, ' ');
+    const hit = names.find(x => normName(x.title) === normName(guess));
+    (S.music = S.music || []).push({ title: hit ? hit.title : guess, src: v }); changed('site'); draw();
+  });
+  ed.append(dl, box, h('div', { class: 'addbar' }, add), spare);
 }
 
 /* ── media ────────────────────────────────────────────────────────── */
 function mediaEditor(ed) {
   ed.append(h('h2', {}, 'Media'));
-  ed.append(h('p', { class: 'hint' }, 'Pictures are resized in your browser before upload (largest side 2400 px). GIFs and SVGs are kept as they are. New files go up with your next publish.'));
-  ed.append(dropZone('images'), thumbs('images'));
+  ed.append(h('p', { class: 'hint' }, 'Pictures are resized in your browser before upload (largest side 2400 px). GIFs and SVGs are kept as they are. New files go up with your next publish. ✕ removes a file from the site at the next publish — only files nothing uses can be removed.'));
+  ed.append(dropZone('images'), thumbs('images', null, null, true));
   ed.append(h('label', { class: 'k' }, 'Sounds'), dropZone('audio'));
-  const list = h('ul');
-  allMedia('audio').forEach(a => list.append(h('li', {}, a.src + (PENDING.has(a.src) ? ' — not yet published' : ''))));
+  const list = h('ul', { class: 'sounds' });
+  allMedia('audio').forEach(a => {
+    const li = h('li', {}, a.src + (PENDING.has(a.src) ? ' — not yet published' : ''));
+    li.append(' ', removeBtn(a.src));
+    list.append(li);
+  });
   ed.append(list);
+  if (DELETED.size) {
+    const p = h('p', { class: 'hint' }, `Removed at the next publish: ${[...DELETED].join(', ')} `);
+    const back = h('button', {}, 'keep them after all'); back.onclick = () => { DELETED.clear(); saveDeleted(); status(); renderEditor(); };
+    p.append(back); ed.append(p);
+  }
+}
+/** where a file is used, in words ('' = nowhere) */
+function usedBy(path) {
+  if (CODE_FILES.includes(path)) return 'the site itself';
+  const q = JSON.stringify(path);
+  if (JSON.stringify(DRAFT.site).includes(q)) return 'the site settings (menu, harp or music player)';
+  const p = DRAFT.pages.find(pg => JSON.stringify(pg).includes(q));
+  return p ? `the page “${p.title}”` : '';
+}
+function removeBtn(path) {
+  const b = h('button', { class: 'rm', title: 'Remove this file from the site' }, '✕');
+  b.onclick = async e => {
+    e.stopPropagation();
+    const by = usedBy(path);
+    if (by) { toast(`${path} is used by ${by} — take it out there first.`); return; }
+    if (PENDING.has(path)) { if (!confirm(`Remove ${path}? It was never published.`)) return; URL.revokeObjectURL(PENDING.get(path).url); PENDING.delete(path); await idbDel(path); }
+    else { if (!confirm(`Remove ${path} from the site at the next publish? (Earlier versions keep a copy.)`)) return; DELETED.add(path); saveDeleted(); }
+    status(); renderEditor();
+  };
+  return b;
 }
 function allMedia(kind) {
   const pend = [...PENDING.entries()].filter(([, v]) => v.kind === kind).map(([src]) => ({ src }));
-  return [...pend, ...(MEDIA[kind] || []).filter(m => !PENDING.has(m.src))];
+  return [...pend, ...(MEDIA[kind] || []).filter(m => !PENDING.has(m.src) && !DELETED.has(m.src))];
 }
-function thumbs(kind, current, choose) {
+function thumbs(kind, current, choose, removable = false) {
   const g = h('div', { class: 'thumbs' });
   allMedia(kind).forEach(m => {
     const f = h('figure', { class: (m.src === current ? 'on ' : '') + (PENDING.has(m.src) ? 'pending' : ''), style: `background-image:url("${src(m.src)}")`, title: m.src }, h('figcaption', {}, m.src.split('/').pop()));
+    if (removable) f.append(removeBtn(m.src));
     if (choose) f.onclick = () => choose(m.src);
     g.append(f);
   });
@@ -705,6 +783,10 @@ async function addUpload(file, kind) {
     }
   }
   if (blob.size > 40e6) { toast('That file is over 40 MB — too big for the site.'); return null; }
+  if (kind === 'audio') {
+    const mb = (blob.size / 1e6).toFixed(1), raw = /^(wav|aiff?|flac)$/.test(ext);
+    if ((raw || blob.size > 15e6) && !confirm(`${file.name} is ${mb} MB${raw ? ' and uncompressed' : ''}. Visitors download all of it before it plays well, and on a phone that is slow. An mp3 at 192 kbps is about 1.5 MB a minute — export one and add that instead?\n\nOK = add this file anyway · Cancel = don't add it`)) return null;
+  }
   const dir = kind === 'images' ? 'images/' : 'media/';
   let base = slugify(file.name.replace(/\.[^.]+$/, '')) || 'file', path = `${dir}${base}.${ext}`, n = 2;
   const exists = p => PENDING.has(p) || (MEDIA[kind] || []).some(m => m.src === p);
@@ -751,14 +833,18 @@ async function publish() {
         list.unshift(m);
       }
     }
-    tree.push({ path: 'data/site.json', mode: '100644', type: 'blob', content: JSON.stringify(DRAFT, null, 2) + '\n' });
-    if (PENDING.size) tree.push({ path: 'data/media.json', mode: '100644', type: 'blob', content: JSON.stringify(MEDIA, null, 1) + '\n' });
+    for (const path of DELETED) {
+      tree.push({ path, mode: '100644', type: 'blob', sha: null });
+      for (const k of Object.keys(MEDIA)) MEDIA[k] = (MEDIA[k] || []).filter(m => m.src !== path);
+    }
+    tree.push({ path: 'data/site.json', mode: '100644', type: 'blob', content: JSON.stringify(DRAFT, null, 1) + '\n' });   // the repo's own format, so a publish only changes what changed
+    if (PENDING.size || DELETED.size) tree.push({ path: 'data/media.json', mode: '100644', type: 'blob', content: JSON.stringify(MEDIA, null, 1) + '\n' });
     const nt = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
     const nc = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: msg || 'Studio edit', tree: nt.sha, parents: [head] }) });
     await gh(`/git/refs/heads/${R.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
     const now = await gh(`/contents/data/site.json?ref=${nc.sha}`);
     BASE_SHA = now.sha; BASE = JSON.stringify(DRAFT);
-    PENDING.clear(); await idbClear();
+    PENDING.clear(); await idbClear(); DELETED.clear(); saveDeleted();
     localStorage.removeItem(LS.draft); localStorage.removeItem(LS.base);
     toast('Published. The live site updates in about a minute.');
     status();
@@ -770,18 +856,42 @@ function accountDialog(lead) {
   const R = repo();
   body.append(h('h3', {}, 'GitHub key'));
   if (typeof lead === 'string') body.append(h('p', { class: 'err' }, lead));
-  body.innerHTML += `<p class="hint">Publishing writes to the repository <code>${R.owner}/${R.repo}</code> on branch <code>${R.branch}</code>. Make a <b>fine-grained token</b> at github.com → Settings → Developer settings → Personal access tokens, limited to that one repository, with <b>Contents: read and write</b>. It is kept only in this browser.</p>`;
+  const guide = h('div', { class: 'keyguide' });
+  guide.innerHTML = `<p class="hint">Publishing saves your changes to the site's repository <code>${R.owner}/${R.repo}</code> on GitHub. This browser needs a key for that. You make it once, and it is kept only in this browser.</p>
+  <ol class="hint">
+    <li>Sign in to GitHub as <b>${R.owner}</b>, the account that owns the site. If that is not you, ask its owner to do these steps with you, once.</li>
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → new fine-grained key</a>.</li>
+    <li><b>Token name</b>: anything, e.g. <i>studio</i>. <b>Expiration</b>: the longest offered, or no expiration.</li>
+    <li><b>Repository access</b>: <i>Only select repositories</i> → <code>${R.repo}</code>.</li>
+    <li><b>Permissions</b> → Repository permissions → <b>Contents</b>: <i>Read and write</i>. Nothing else is needed.</li>
+    <li>Press <b>Generate token</b>, copy it (it starts with <code>github_pat_</code>) and paste it below. Then press <b>save and test</b>.</li>
+  </ol>`;
+  body.append(guide);
   const t = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' }); t.value = token();
   const rr = h('input', { type: 'text' }); rr.value = `${R.owner}/${R.repo}@${R.branch}`;
-  body.append(h('label', { class: 'k' }, 'Key'), t, h('label', { class: 'k' }, 'Repository (owner/name@branch)'), rr);
-  const save = h('button', { class: 'primary', type: 'button' }, 'save');
+  const more = h('details', {}, h('summary', { class: 'hint' }, 'another repository…'), h('label', { class: 'k' }, 'Repository (owner/name@branch)'), rr);
+  const say = h('p', { class: 'hint' });
+  body.append(h('label', { class: 'k' }, 'Key'), t, more, say);
+  const save = h('button', { class: 'primary', type: 'button' }, 'save and test');
   save.onclick = async () => {
     localStorage.setItem(LS.token, t.value.trim());
     const m = rr.value.match(/^([\w.-]+)\/([\w.-]+)(?:@([\w./-]+))?$/);
     if (m) localStorage.setItem(LS.repo, JSON.stringify({ owner: m[1], repo: m[2], branch: m[3] || 'main' }));
-    try { await gh(''); toast('Key works.'); const pub = await loadPublished(); if (!dirty()) { DRAFT = pub; BASE = JSON.stringify(pub); renderAll(); sendSite(); } }
-    catch (e) { toast('That key could not open the repository: ' + e.message); }
-    $('#dlg').close(); status();
+    say.className = 'hint'; say.textContent = 'testing…';
+    try {
+      const info = await gh('');
+      // a key that can read but not write would fail only at publish — say so now
+      if (info.permissions && !info.permissions.push) throw new Error('it can read the site but not change it. Give it Contents: Read and write (step 5).');
+      toast('Key works — you can publish.');
+      const pub = await loadPublished(); if (!dirty()) { DRAFT = pub; BASE = JSON.stringify(pub); renderAll(); sendSite(); }
+      $('#dlg').close(); status();
+    } catch (e) {
+      const why = /401/.test(e.message) ? 'GitHub did not accept this key. Check that it was copied whole and has not expired.'
+        : /404/.test(e.message) ? `this key cannot see ${R.owner}/${R.repo}. In step 4, choose that repository.`
+        : e.message;
+      say.className = 'err'; say.textContent = 'Not working yet: ' + why;
+      status();
+    }
   };
   const out = h('button', { type: 'button' }, 'forget key'); out.onclick = () => { localStorage.removeItem(LS.token); $('#dlg').close(); status(); };
   body.append(h('div', { class: 'addbar' }, save, out));
@@ -853,6 +963,7 @@ function dragSort(node, i, list, done) {
 /* uploads survive a reload: IndexedDB */
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('ulfur-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbPut(k, v) { const db = await idb(); return new Promise(r => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').put(v, k); t.oncomplete = r; }); }
+async function idbDel(k) { const db = await idb(); return new Promise(r => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').delete(k); t.oncomplete = r; }); }
 async function idbClear() { const db = await idb(); return new Promise(r => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').clear(); t.oncomplete = r; }); }
 async function restorePending() {
   try {

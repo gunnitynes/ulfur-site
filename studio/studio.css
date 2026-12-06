@@ -125,3 +125,11 @@ dialog code, .help code { font: 11px 'Space Mono'; background: var(--s2); paddin
 /* page on / off */
 button.onoff { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 4px 0 14px; font-size: 12px; opacity: .75; }
 button.onoff.on { border-color: var(--acc); color: var(--acc); opacity: 1; }
+.keyguide ol { padding-left: 1.4em; margin: .4em 0 1em; line-height: 1.5; }
+.keyguide li { margin: .25em 0; }
+.keyguide a { color: inherit; text-decoration: underline; }
+.thumbs figure { position: relative; }
+.thumbs figure .rm, .sounds .rm { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; line-height: 20px; border-radius: 50%; font-size: 11px; opacity: 0; transition: opacity .2s; }
+.thumbs figure:hover .rm { opacity: 1; }
+.sounds .rm { position: static; opacity: .6; }
+.sounds li { margin: 4px 0; }
