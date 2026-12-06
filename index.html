@@ -9,11 +9,11 @@
 <meta name="theme-color" content="#05060a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="data/site.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=20261206120507">
-<link rel="stylesheet" href="css/site.css?v=20261206120507">
-<script type="module" src="js/app.js?v=20261206120507"></script>
+<link rel="stylesheet" href="css/fonts.css?v=20261206155559">
+<link rel="stylesheet" href="css/site.css?v=20261206155559">
+<script type="module" src="js/app.js?v=20261206155559"></script>
 </head>
-<body class="loading">
+<body class="loading booting">
 <canvas id="fields" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="melt" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.0055 0.007" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="420" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div id="veil" aria-hidden="true"></div>
@@ -45,6 +45,7 @@
 </aside>
 
 <div id="gift" hidden></div>
+<script>setTimeout(function () { document.body.classList.remove('booting'); }, 5000);   /* never stay hidden if a script fails */</script>
 <noscript><p style="color:#fff;font:14px/1.4 sans-serif;padding:3rem">Úlfur Hansson — composer, sound artist, maker of the Segulharpa. This site is an instrument and needs JavaScript.</p></noscript>
 </body>
 </html>

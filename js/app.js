@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206120507';
-import { Fields } from './fields.js?v=20261206120507';
-import { Phrase, Dream } from './play.js?v=20261206120507';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261206120507';
-import { Drop } from './drop.js?v=20261206120507';
-import { TUNE } from './tune.js?v=20261206120507';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261206155559';
+import { Fields } from './fields.js?v=20261206155559';
+import { Phrase, Dream } from './play.js?v=20261206155559';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261206155559';
+import { Drop } from './drop.js?v=20261206155559';
+import { TUNE } from './tune.js?v=20261206155559';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -40,15 +40,16 @@ async function boot() {
   if (PREVIEW) document.body.classList.add('preview');
   try {
     SITE = await (await fetch('data/site.json', { cache: PREVIEW ? 'no-store' : 'no-cache' })).json();   // no-cache: always ask whether it changed
-  } catch (e) { page.innerHTML = '<div class="column">The site could not load its data.</div>'; return; }
+  } catch (e) { page.innerHTML = '<div class="column">The site could not load its data.</div>'; document.body.classList.remove('booting'); return; }
   applySite();
   addEventListener('hashchange', () => route());
   // whatever happens below, the page is shown: one failing extra must
   // never leave the content hidden behind the loading veil
   const safe = f => { try { const r = f(); r?.catch?.(e => console.error(e)); } catch (e) { console.error(e); } };
-  safe(() => route(true));
+  const first = (async () => { try { await route(true); } catch (e) { console.error(e); } })();
   safe(wireSound); safe(wireKeys); safe(wireMenu); safe(maybeGift);
   document.body.classList.remove('loading');
+  reveal(first);
   if (PREVIEW) {
     addEventListener('message', onStudio);
     parent.postMessage({ type: 'ready' }, '*');
@@ -63,6 +64,23 @@ function applySite() {
   r.setProperty('--ground', s.ground || '#05060a');
   HARP.configure(s.harp || {});
   drawMenu();
+}
+
+/* ── the first arrival: nothing shows in pieces. Once the field's picture
+   and the floating harp are in (never more than 2.5 s), everything fades
+   in together. ─────────────────────────────────────────────────────── */
+async function reveal(first) {
+  const B = document.body;
+  if (PREVIEW) { B.classList.remove('booting'); return; }
+  const harp = first.then(() => {
+    const im = $('#stay .float img') || page.querySelector('.float img');
+    if (!im || (im.complete && im.naturalWidth)) return;
+    return new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
+  });
+  await Promise.race([Promise.all([first, harp]), wait(2500)]);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // the field has drawn a frame
+  B.classList.add('unboot'); B.classList.remove('booting');
+  setTimeout(() => B.classList.remove('unboot'), 1600);
 }
 
 /* ── routing ──────────────────────────────────────────────────────── */

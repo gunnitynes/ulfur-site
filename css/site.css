@@ -718,3 +718,7 @@ body.nopin #pin:has(#tune[hidden]) { opacity: 0 !important; pointer-events: none
 .dropportal.melt { background: #000; overflow: hidden; }
 .dropportal.melt i { position: absolute; inset: -6%; background: center / cover no-repeat; filter: url(#melt); }
 @media (max-width: 760px) { #tune .tp { max-width: 9rem; } #tune { gap: .6rem; margin-right: 0; } }
+
+/* the first arrival: everything waits, then fades in together (app.js reveal) */
+body.booting :is(#fields, #page, #menu, #drop, #stay, #pin, #sound) { opacity: 0 !important; }
+body.unboot :is(#fields, #page, #menu, #drop, #stay, #pin, #sound) { transition: opacity 1.3s cubic-bezier(.4,0,.2,1) !important; }
