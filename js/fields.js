@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261207171047';
+import { HARP, STRINGS } from './harp.js?v=20261207172601';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -74,7 +74,7 @@ export const BACKDROPS = {
     frag: `
 uniform float slices, zoom, baseRotation1, rotationSpeed1, baseRotation2, rotationSpeed2,
   rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, mouseAmount, listen;
-uniform vec2 u_kmouse;
+uniform vec2 u_kmouse; uniform float u_cshift;   // device px: the visible screen's centre is this far above the canvas's
 uniform sampler2D u_tex3; uniform vec2 u_tex3Res; uniform float u_swap;   // the name giving way
 vec3 kpic(sampler2D t, vec2 uv, vec2 R){
   vec2 zm = vec2(1.5/(zoom/100.) * (R.y/max(1.,R.x)), 1.5/(zoom/100.));
@@ -96,7 +96,7 @@ vec2 kuv(vec2 position, float twist, float rs){
 }
 void main(){
   vec2 aspect = vec2(u_res.x/u_res.y, 1.);
-  vec2 position = -aspect + 2.*gl_FragCoord.xy/u_res*aspect;
+  vec2 position = -aspect + 2.*(gl_FragCoord.xy - vec2(0., u_cshift))/u_res*aspect;
   float radius = length(position);
   float sliceAngle = 2.*PI/(2.*max(1., floor(slices)));
   float angle = atan(position.y, position.x) + radians(baseRotation1);
@@ -586,6 +586,10 @@ export class Fields {
     this.move = [0, 0]; this.pMouse = null;
     this.newDrops = []; this.hands = new Map(); this.spin = 0; this.farPh = new Float32Array(8);
     this.kmouse = [-1, -1]; this.kmouseT = [0, 0];
+    // phones: no mouse, so the picture drifts by itself, slides under a finger
+    // and follows the phone's tilt (see tiltOn)
+    this.touchy = matchMedia('(hover: none)').matches;
+    this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0;
     this.tw = {}; this.cur = {};                 // animated overrides of any parameter
     this.mix = 0; this.mixT = 0; this.tex2 = null;  // a second picture poured in
     this.slit = null; this.glassAmt = 0;         // the reading strip, {x0, x1} css px
@@ -604,25 +608,48 @@ export class Fields {
       this.mouseT = pt(e);
       // Cargo: mouse in px, scaled by a factor that depends on zoom, smoothed later
       const z = (this.P('zoom') ?? 217) / 100 / 5, r = 0.35 * z + (1 - z);
-      this.kmouseT = [r * e.clientX * r, r * e.clientY * r];
+      if (e.pointerType === 'mouse') this.kmouseT = [r * e.clientX * r, r * e.clientY * r];
+      else if (this._tp && this._tp.id === e.pointerId) {
+        // a finger does not jump the picture to where it lands: dragging slides it
+        this.kdrag[0] += (e.clientX - this._tp.x) * r * r * 1.4; this.kdrag[1] += (e.clientY - this._tp.y) * r * r * 1.4;
+        this._tp.x = e.clientX; this._tp.y = e.clientY;
+      }
       this._mouseFlow(e);
       if (this.type === 'ripple') this._trail(e);
       if (this.hands.has(e.pointerId)) this.hands.set(e.pointerId, pt(e));
       else if (e.pointerType === 'mouse') this.hands.set('hover', pt(e));
     }, { passive: true });
     addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') this._tp = { id: e.pointerId, x: e.clientX, y: e.clientY };
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
         if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
       if (this.fx === 'shape') this.reshape(); else if (this.fx === 'drop' && this.type === 'ripple') this.splash(e.clientX, e.clientY); else this.burst(e.clientX, e.clientY);
     });
-    const up = e => { this.down = 0; this.hands.delete(e.pointerId); };
+    const up = e => { this.down = 0; this.hands.delete(e.pointerId); if (this._tp?.id === e.pointerId) this._tp = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     document.addEventListener('pointerleave', () => this.hands.delete('hover'));
     this._frame = this._frame.bind(this);
     requestAnimationFrame(this._frame);
   }
 
+  /** Follow the phone's tilt. iOS asks the visitor first, so call this from a tap. */
+  async tiltOn() {
+    if (this._tiltAsked || typeof DeviceOrientationEvent === 'undefined') return;
+    this._tiltAsked = true;
+    if (DeviceOrientationEvent.requestPermission) {
+      // a real answer is kept; an error (not a real tap yet) lets the next tap ask again
+      try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; } catch { this._tiltAsked = false; return; }
+    }
+    let zero = null;
+    addEventListener('deviceorientation', e => {
+      if (e.gamma == null) return;
+      const v = [e.gamma, e.beta];
+      zero = zero || v;                                    // however it is held at first is level
+      zero[0] += (v[0] - zero[0]) * 0.002; zero[1] += (v[1] - zero[1]) * 0.002;   // and slowly becomes level again
+      this.tilt = [Math.max(-45, Math.min(45, v[0] - zero[0])), Math.max(-45, Math.min(45, v[1] - zero[1]))];
+    });
+  }
   /** Animate a parameter to a value (ms); pass null to let it return to the page's own. */
   tween(k, to, ms = 700) {
     const from = this.cur[k] ?? this.P(k);
@@ -891,6 +918,17 @@ export class Fields {
     this.mCum[0] += this.mSmooth[0] * f60; this.mCum[1] += this.mSmooth[1] * f60;
 
     // Cargo kaleidoscope mouse: 20 % of the way each frame
+    if (this.touchy) {
+      const tl = this.tilt || [0, 0];
+      this.kmouseT = [this.kdrag[0] + tl[0] * 9 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + Math.cos(t * 0.031) * 110];
+      if (this.tilt) {
+        this.mouseT = [0.5 + Math.max(-0.5, Math.min(0.5, tl[0] / 50)), 0.5 - Math.max(-0.5, Math.min(0.5, tl[1] / 50))];   // parallax leans with the phone
+        if (this.type === 'ripple' && Math.hypot(tl[0], tl[1]) > 8) this.flowDir = Math.atan2(tl[1], tl[0]);                 // the liquid pours downhill
+      }
+    }
+    // the canvas is as tall as the screen with the browser's bars hidden; centre
+    // the mirrors on what is visible now (where the harp is)
+    this.cshift += (Math.max(0, c.clientHeight - innerHeight) / 2 * dpr - this.cshift) * Math.min(1, 0.12 * f60);
     if (this.kmouse[0] === -1) this.kmouse = [...this.kmouseT];
     else { const k = 1 - Math.pow(0.8, f60); this.kmouse[0] += (this.kmouseT[0] - this.kmouse[0]) * k; this.kmouse[1] += (this.kmouseT[1] - this.kmouse[1]) * k; }
     // tweens
@@ -943,6 +981,7 @@ export class Fields {
       gl.uniform4f(L.u_sA, ...sh.a); gl.uniform4f(L.u_sB, ...sh.b); gl.uniform1f(L.u_st, e);
     }
     L.u_kmouse && gl.uniform2f(L.u_kmouse, 0.005 * this.kmouse[0], 0.005 * this.kmouse[1]);
+    L.u_cshift && gl.uniform1f(L.u_cshift, this.cshift);
     const t2 = this.tex2 || this.blank;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
     L.u_tex2Res && gl.uniform2f(L.u_tex2Res, t2.w, t2.h);

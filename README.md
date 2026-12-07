@@ -223,3 +223,11 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - Úlfur only types the password. His browser unlocks the key and keeps it in localStorage until he signs out.
 - When key.json changes, browsers signed in with the old lock are signed out. A 401 while publishing asks for the password again.
 - To change the password: make a new key, lock it again, then delete the old key on GitHub. Old copies of key.json stay in the git history.
+
+## Phones
+- The kaleidoscope centres on the visible screen, not the canvas. The canvas is 100lvh, i.e. as tall as the screen with the browser bars hidden; `u_cshift` moves the centre up so it sits where the harp is.
+- On touch screens (`hover: none`) the kaleidoscope no longer jumps to the finger. A drag slides the picture, it drifts slowly by itself, and it follows the phone's tilt.
+  - Tilt also moves the parallax, pours the liquid downhill, and leans the front harp.
+  - iOS asks for permission on the first tap (`fields.tiltOn()` from `touchend`).
+- Front harp is 60vmin. Play: the buttons sit on one row you can swipe, with tuning and the slider under it. The dark bottom fade is gone on the front page and Play.
+- Work pages: no glass strip. The name turns in the mirrors above, and the words sit on a frosted card below; a tap outside the card closes it.

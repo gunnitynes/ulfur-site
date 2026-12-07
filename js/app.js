@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261207171047';
-import { Fields } from './fields.js?v=20261207171047';
-import { Phrase, Dream } from './play.js?v=20261207171047';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261207171047';
-import { Drop } from './drop.js?v=20261207171047';
-import { TUNE } from './tune.js?v=20261207171047';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261207172601';
+import { Fields } from './fields.js?v=20261207172601';
+import { Phrase, Dream } from './play.js?v=20261207172601';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261207172601';
+import { Drop } from './drop.js?v=20261207172601';
+import { TUNE } from './tune.js?v=20261207172601';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -24,6 +24,15 @@ const page = $('#page');
 /* ── boot ─────────────────────────────────────────────────────────── */
 async function boot() {
   fields = window.FIELDS = new Fields($("#fields"));
+  // phones: the first touch asks to follow the tilt (iOS asks the visitor once);
+  // the floating harp leans with the phone too
+  if (fields.touchy) addEventListener('touchend', () => fields.tiltOn?.(), { passive: true });   // touchend counts as a tap for iOS
+  if (fields.touchy) (function lean() {
+    requestAnimationFrame(lean);
+    const t = fields.tilt; if (!t) return;
+    const f = $('#stay .float'); if (!f) return;
+    f.style.setProperty('--rx', (-t[1] * 0.22).toFixed(2) + 'deg'); f.style.setProperty('--ry', (t[0] * 0.22).toFixed(2) + 'deg');
+  })();
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
   nav = window.DROP = new Drop($('#drop'), {
     energy: o => HARP.glow[SITE?.pages.find(p => p.slug === o.slug)?.string ?? 0] || 0,
@@ -145,7 +154,8 @@ async function route(first = false, keepScroll = false) {
 /* ── the reading strip: where the field holds still ───────────────── */
 function placeGlass() {
   const col = page.querySelector('.column');
-  if (!col || SITE.site.glass === false || PAGE.glass === false) { fields.glassT = 0; return; }
+  // phones: the column is the whole width, so the glass would hide the field; there the text is a card instead (css)
+  if (!col || SITE.site.glass === false || PAGE.glass === false || innerWidth < 760) { fields.glassT = 0; return; }
   const r = col.getBoundingClientRect();
   const phone = innerWidth < 760;
   fields.slit = { x0: r.left, x1: r.right, blur: phone ? 3.4 : 4.4, dark: phone ? 0.52 : 0.44, bevel: phone ? 14 : 28 };
@@ -242,8 +252,9 @@ addEventListener('click', e => {
   if (!PAGE?.work || e.defaultPrevented || navWasOpen) return;
   if (e.target.closest('a,button,input,select,label,textarea,iframe,#drop,#menu,#pin,#sound,#stay,#gift')) return;
   const col = page.querySelector('.column'); if (!col) return;
-  const r = col.getBoundingClientRect();
-  if (e.clientX >= r.left && e.clientX <= r.right) return;      // inside the glass strip
+  const phone = innerWidth < 760, card = phone ? col.querySelector('.grid') || col : col;
+  const r = card.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right && (!phone || (e.clientY >= r.top && e.clientY <= r.bottom))) return;   // inside the text
   const back = (PAGE.blocks || []).map(b => /\]\((#[\w-]+)\)/.exec(b.text || '')?.[1]).find(Boolean);
   location.hash = back || '#works';
 });

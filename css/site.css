@@ -722,3 +722,27 @@ body.nopin #pin:has(#tune[hidden]) { opacity: 0 !important; pointer-events: none
 /* the first arrival: everything waits, then fades in together (app.js reveal) */
 body.booting :is(#fields, #page, #menu, #drop, #stay, #pin, #sound) { opacity: 0 !important; }
 body.unboot :is(#fields, #page, #menu, #drop, #stay, #pin, #sound) { transition: opacity 1.3s cubic-bezier(.4,0,.2,1) !important; }
+
+/* ── phones ── */
+@media (max-width: 760px) {
+  /* a larger harp in the middle of the screen */
+  #stay .float { width: 60vmin; }
+  .orbit.above .hero { min-height: calc(50svh + 30vmin + 4rem); }
+  /* Play: words on top, the harp in the middle, every button on one line you can swipe, tuning and slider under it */
+  .ptabs { top: auto; bottom: 6.8rem; left: 0; right: 0; transform: none; width: auto; max-width: none; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: .4rem 1.2rem; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.2rem, #000 calc(100% - 2.4rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 1.2rem, #000 calc(100% - 2.4rem), transparent); }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs .pill, .ptabs button { flex: none; }
+  .pfoot .pright { bottom: 2.2rem; width: calc(100vw - 2.4rem); justify-content: center; }
+}
+/* the dark reading fade at the bottom only belongs on pages that scroll text */
+@media (max-width: 760px) { body[data-page="index"]::after, body[data-layout="play"]::after { display: none; } }
+@media (max-width: 760px) {
+  /* a work's page: the name turns in the mirrors above, the words on a frosted card below */
+  body[data-layout="column"] .column { padding: 0; margin: 0; width: auto; }
+  body[data-layout="column"] .column .grid { margin-top: 44svh; min-height: 56svh; box-sizing: border-box; padding: 2.8rem 2.4rem 12rem; border-radius: 2.4rem 2.4rem 0 0;
+    background: rgba(5,6,10,.5); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  body[data-layout="column"]::after { display: none; }
+  /* Information: let more of the painting through behind the words */
+  body[data-layout="manifesto"] #veil { background: linear-gradient(to bottom, rgba(5,6,10,.2), rgba(5,6,10,.5) 45%, rgba(5,6,10,.62)); }
+}
