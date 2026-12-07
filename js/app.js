@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261207172601';
-import { Fields } from './fields.js?v=20261207172601';
-import { Phrase, Dream } from './play.js?v=20261207172601';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261207172601';
-import { Drop } from './drop.js?v=20261207172601';
-import { TUNE } from './tune.js?v=20261207172601';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261207225706';
+import { Fields } from './fields.js?v=20261207225706';
+import { Phrase, Dream } from './play.js?v=20261207225706';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261207225706';
+import { Drop } from './drop.js?v=20261207225706';
+import { TUNE } from './tune.js?v=20261207225706';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -24,13 +24,13 @@ const page = $('#page');
 /* ── boot ─────────────────────────────────────────────────────────── */
 async function boot() {
   fields = window.FIELDS = new Fields($("#fields"));
-  // phones: the first touch asks to follow the tilt (iOS asks the visitor once);
-  // the floating harp leans with the phone too
-  if (fields.touchy) addEventListener('touchend', () => fields.tiltOn?.(), { passive: true });   // touchend counts as a tap for iOS
+  // phones: the mirrors follow the scroll; following the phone's tilt is a
+  // choice (the tilt button by the sound), and the floating harp leans with it
   if (fields.touchy) (function lean() {
     requestAnimationFrame(lean);
-    const t = fields.tilt; if (!t) return;
     const f = $('#stay .float'); if (!f) return;
+    const t = fields.tilt;
+    if (!t) { if (f.style.getPropertyValue('--rx')) { f.style.removeProperty('--rx'); f.style.removeProperty('--ry'); } return; }
     f.style.setProperty('--rx', (-t[1] * 0.22).toFixed(2) + 'deg'); f.style.setProperty('--ry', (t[0] * 0.22).toFixed(2) + 'deg');
   })();
   fields.onError = msg => PREVIEW && parent.postMessage({ type: 'shader-error', msg }, '*');
@@ -56,7 +56,7 @@ async function boot() {
   // never leave the content hidden behind the loading veil
   const safe = f => { try { const r = f(); r?.catch?.(e => console.error(e)); } catch (e) { console.error(e); } };
   const first = (async () => { try { await route(true); } catch (e) { console.error(e); } })();
-  safe(wireSound); safe(wireKeys); safe(wireMenu); safe(maybeGift);
+  safe(wireSound); safe(wireTilt); safe(wireKeys); safe(wireMenu); safe(maybeGift);
   document.body.classList.remove('loading');
   reveal(first);
   if (PREVIEW) {
@@ -449,9 +449,13 @@ const LAYOUTS = {
     // in the middle of the screen; the playable disc is laid exactly on it
     const place = () => {
       const W = innerWidth, H = innerHeight, phone = W < 760;
-      const D = phone ? Math.min(W * 0.78, H * 0.38) : Math.min(H * 0.5, W * 0.4);
+      // phones: the 25 sensors are what you play, so their arc (the lower part
+      // of the disc, about 1.25 r wide) fills the width of the screen, in the
+      // space between the words above and the buttons below
+      const band = phone && [H * 0.34, H - 125], bandR = phone && Math.min(W * 0.72, (band[1] - band[0]) / 0.6);
+      const D = phone ? 2 * bandR : Math.min(H * 0.5, W * 0.4);
       const s = Math.max(D / (2 * DISC.r), W / DISC.w, H / DISC.h);
-      const want = phone ? [W / 2, H * 0.47] : [W / 2, H * 0.5];
+      const want = phone ? [W / 2 - 0.033 * DISC.r * s, (band[0] + band[1]) / 2 - 0.635 * DISC.r * s] : [W / 2, H * 0.5];
       const L = Math.min(0, Math.max(W - DISC.w * s, want[0] - DISC.cx * s));
       const T = Math.min(0, Math.max(H - DISC.h * s, want[1] - DISC.cy * s));
       Object.assign(photo.style, { width: DISC.w * s + 'px', height: DISC.h * s + 'px', left: L + 'px', top: T + 'px' });
@@ -460,7 +464,9 @@ const LAYOUTS = {
       wrap.style.setProperty('--dx', x + 'px'); wrap.style.setProperty('--dy', y + 'px'); wrap.style.setProperty('--dr', r + 'px');
       // the sand plate (resonance) is centred on the disc, a little larger
       const m = Math.min(W, H);
-      Object.assign(fields.cur, { plateX: (x / W - 0.5) * 2, plateY: -(y / H - 0.5) * 2, plate: (r * 1.55) / (m / 2) });
+      // (on a phone the disc is far larger than the screen, so the plate keeps to the screen's middle)
+      if (phone) Object.assign(fields.cur, { plateX: 0, plateY: -(0.47 - 0.5) * 2, plate: (Math.min(W * 0.78, H * 0.38) / 2 * 1.55) / (m / 2) });
+      else Object.assign(fields.cur, { plateX: (x / W - 0.5) * 2, plateY: -(y / H - 0.5) * 2, plate: (r * 1.55) / (m / 2) });
     };
     placePlay = place;
     requestAnimationFrame(place);
@@ -620,7 +626,10 @@ function filings(root) {
 
 /* positions are measured once per layout; the tick reads them */
 let mouseXY = [-1e4, -1e4];
+const TOUCH = matchMedia('(hover: none)').matches;
 addEventListener('pointermove', e => { mouseXY = [e.clientX, e.clientY]; }, { passive: true });
+// a finger that lifts (or turns into a scroll) stops pushing the words
+if (TOUCH) ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerType !== 'mouse') mouseXY = [-1e4, -1e4]; }, { passive: true }));
 function measure() {
   page.querySelectorAll('.disc').forEach(fitDisc);
   drifts.forEach(d => { d.el.style.translate = ''; const r = d.el.getBoundingClientRect(); d.y0 = r.top + scrollY + r.height / 2; });
@@ -674,8 +683,9 @@ function tickLayouts() {
   const now = performance.now(), dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
   if (magnets.length) {
     const px = mouseXY[0], py = mouseXY[1] + scrollY, R = 240, PUSH = 64;
-    const k = 2.2, c = 2 * Math.sqrt(k) * 0.82;          // a soft spring: a thrown word swings out, then drifts home
-    const ease = 1 - Math.exp(-dt * 9);
+    // a soft spring: a thrown word swings out, then drifts home (on a phone, it comes home quickly)
+    const k = TOUCH ? 30 : 2.2, c = 2 * Math.sqrt(k) * (TOUCH ? 0.9 : 0.82);
+    const ease = 1 - Math.exp(-dt * (TOUCH ? 18 : 9));
     for (const m of magnets) {
       if (!m.drag) {
         m.vx += (-k * m.ox - c * m.vx) * dt; m.vy += (-k * m.oy - c * m.vy) * dt;
@@ -1016,6 +1026,34 @@ function wireSound() {
   $('#drone').onclick = async () => { const on = !HARP.droneOn; setDroneWanted(on); await HARP.setDrone(on); };
   HARP.onChange(syncSound);
   syncSound();
+}
+/* tilt: off by default (the mirrors follow the scroll). The button says what
+   it does before the phone asks, and the choice is remembered. */
+function wireTilt() {
+  const b = $('#tilt');
+  if (!b || PREVIEW || !fields.tiltable) return;
+  b.hidden = false;
+  const KEY = 'ulfur.tilt';
+  const store = v => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch {} };
+  const wanted = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const sync = () => { const on = !!fields.tilt || !!fields._onTilt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Stop steering by tilt. The mirrors will follow the scroll.' : 'Steer the mirrors by tilting the phone'); };
+  b.onclick = async () => {
+    if (fields._onTilt) { fields.tiltOff(); store(false); sync(); note('the mirrors follow the scroll'); return; }
+    note('tilt to steer the mirrors');
+    const ok = await fields.tiltOn();
+    store(ok); sync();
+    if (!ok) note('the mirrors follow the scroll');
+  };
+  if (wanted() === '1') {
+    if (!DeviceOrientationEvent.requestPermission) fields.tiltOn().then(sync);
+    // iOS only lets a tap ask; someone who chose tilt before gets it back on their first tap
+    else addEventListener('touchend', function again() { removeEventListener('touchend', again); fields.tiltOn().then(ok => { store(ok); sync(); }); }, { passive: true });
+  } else if (wanted() === null && !(() => { try { return localStorage.getItem(KEY + '.hint'); } catch { return 1; } })()) {
+    // first visit on a phone: say once, quietly, what the button is for
+    try { localStorage.setItem(KEY + '.hint', '1'); } catch {}
+    setTimeout(() => { if (!fields._onTilt) { b.classList.add('hint'); note('tilt to steer the mirrors'); setTimeout(() => b.classList.remove('hint'), 3600); } }, 3500);
+  }
+  sync();
 }
 function note(t) { const n = $('#note'); n.textContent = t; n.classList.add('show'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('show'), 3200); }
 

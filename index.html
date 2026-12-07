@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#05060a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="data/site.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=20261207172601">
-<link rel="stylesheet" href="css/site.css?v=20261207172601">
-<script type="module" src="js/app.js?v=20261207172601"></script>
+<link rel="stylesheet" href="css/fonts.css?v=20261207225706">
+<link rel="stylesheet" href="css/site.css?v=20261207225706">
+<script type="module" src="js/app.js?v=20261207225706"></script>
 </head>
 <body class="loading booting">
 <canvas id="fields" aria-hidden="true"></canvas>
@@ -38,6 +38,9 @@
   <span id="sndmore" hidden>
     <button id="drone" title="Úlfur's harp drones, looped">◦ drone</button>
   </span>
+  <button id="tilt" hidden aria-pressed="false" aria-label="Steer the mirrors by tilting the phone" title="Tilt">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="ph"><rect x="8.2" y="4.2" width="7.6" height="15.6" rx="1.8"/><path d="M11 17.4h2"/></g><path class="a1" d="M5 8.6a8.6 8.6 0 0 0 0 6.8"/><path class="a2" d="M19 8.6a8.6 8.6 0 0 1 0 6.8"/></svg>
+  </button>
   <button id="snd" aria-label="Sound off. Turn the site's sound on." aria-pressed="false" title="Sound">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cone" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5z"/><path class="w1" d="M15.2 9.4a3.6 3.6 0 0 1 0 5.2"/><path class="w2" d="M17.8 6.8a7.3 7.3 0 0 1 0 10.4"/><path class="x" d="M15.5 9.5l5 5m0-5l-5 5"/></svg>
   </button>

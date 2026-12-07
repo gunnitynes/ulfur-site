@@ -9,8 +9,8 @@
    harmonic their magnet chose, and the red lights of the drivers.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261207172601';
-import { Phrase, Tape, Dream, Midi } from './play.js?v=20261207172601';
+import { HARP, STRINGS, TUNINGS } from './harp.js?v=20261207225706';
+import { Phrase, Tape, Dream, Midi } from './play.js?v=20261207225706';
 
 const TAU = Math.PI * 2;
 
@@ -23,6 +23,7 @@ export const FACE = {
   sensors: [[-0.5812, 0.4889, 0], [-0.4988, 0.4789, 1], [-0.5114, 0.5645, 0], [-0.4311, 0.5451, 1], [-0.4378, 0.6285, 0], [-0.354, 0.6018, 1], [-0.3505, 0.6809, 0], [-0.2614, 0.7274, 0], [-0.1963, 0.6769, 1], [-0.1644, 0.7584, 0], [-0.1049, 0.7002, 1], [-0.0675, 0.7778, 0], [0.0353, 0.7875, 0], [0.0766, 0.7089, 1], [0.1361, 0.7759, 0], [0.1705, 0.6967, 1], [0.235, 0.7545, 0], [0.2615, 0.6703, 1], [0.33, 0.7216, 0], [0.4211, 0.6809, 0], [0.4202, 0.5881, 1], [0.5044, 0.6227, 0], [0.4954, 0.5293, 1], [0.582, 0.5548, 0], [0.6479, 0.4792, 0]],   // x, y, silver
   hole: { x: 0.033, y: -0.05, r: 0.075 },
 };
+const FINGER = matchMedia('(hover: none)').matches;
 export const DISC = { photo: 'images/quarry.jpg', w: 2400, h: 1598, cx: 1204.4, cy: 833.9, r: 257.9 };
 
 export class Instrument {
@@ -85,7 +86,8 @@ export class Instrument {
     return [((e.clientX - r.left) * this.dpr - this.cx) / this.R, ((e.clientY - r.top) * this.dpr - this.cy) / this.R];
   }
   hit(x, y, slack = 1.7) {
-    let best = -1, bd = (this.photo ? 0.034 : 0.055) * slack;      // the photo's dots sit close together
+    // the photo's dots sit close together; a fingertip gets a wider catch (nearest dot still wins)
+    let best = -1, bd = (this.photo ? 0.034 : 0.055) * slack * (FINGER ? 1.7 : 1);
     this.sensors.forEach((p, s) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = s; } });
     return best;
   }

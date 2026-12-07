@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261207172601';
+import { HARP, STRINGS } from './harp.js?v=20261207225706';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -587,7 +587,8 @@ export class Fields {
     this.newDrops = []; this.hands = new Map(); this.spin = 0; this.farPh = new Float32Array(8);
     this.kmouse = [-1, -1]; this.kmouseT = [0, 0];
     // phones: no mouse, so the picture drifts by itself, slides under a finger
-    // and follows the phone's tilt (see tiltOn)
+    // and turns as the page scrolls; following the phone's tilt is a choice
+    // the visitor makes with the tilt button (see tiltOn)
     this.touchy = matchMedia('(hover: none)').matches;
     this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0;
     this.tw = {}; this.cur = {};                 // animated overrides of any parameter
@@ -615,7 +616,7 @@ export class Fields {
         this._tp.x = e.clientX; this._tp.y = e.clientY;
       }
       this._mouseFlow(e);
-      if (this.type === 'ripple') this._trail(e);
+      if (this.type === 'ripple' && !this.touchy) this._trail(e);   // phones: no water under the finger
       if (this.hands.has(e.pointerId)) this.hands.set(e.pointerId, pt(e));
       else if (e.pointerType === 'mouse') this.hands.set('hover', pt(e));
     }, { passive: true });
@@ -623,7 +624,8 @@ export class Fields {
       if (e.pointerType !== 'mouse') this._tp = { id: e.pointerId, x: e.clientX, y: e.clientY };
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
-        if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
+      if (this.touchy && this.fx === 'drop') return;                // phones: no stone in the water
+      if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
       if (this.fx === 'shape') this.reshape(); else if (this.fx === 'drop' && this.type === 'ripple') this.splash(e.clientX, e.clientY); else this.burst(e.clientX, e.clientY);
     });
     const up = e => { this.down = 0; this.hands.delete(e.pointerId); if (this._tp?.id === e.pointerId) this._tp = null; };
@@ -633,22 +635,31 @@ export class Fields {
     requestAnimationFrame(this._frame);
   }
 
-  /** Follow the phone's tilt. iOS asks the visitor first, so call this from a tap. */
+  /** Can this device follow its tilt at all? */
+  get tiltable() { return this.touchy && typeof DeviceOrientationEvent !== 'undefined'; }
+  /** Follow the phone's tilt. iOS asks the visitor first, so call this from a tap.
+      Resolves true when the mirrors now follow the tilt. */
   async tiltOn() {
-    if (this._tiltAsked || typeof DeviceOrientationEvent === 'undefined') return;
-    this._tiltAsked = true;
+    if (this._onTilt) return true;
+    if (!this.tiltable) return false;
     if (DeviceOrientationEvent.requestPermission) {
-      // a real answer is kept; an error (not a real tap yet) lets the next tap ask again
-      try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; } catch { this._tiltAsked = false; return; }
+      try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return false; } catch { return false; }
     }
     let zero = null;
-    addEventListener('deviceorientation', e => {
+    this._onTilt = e => {
       if (e.gamma == null) return;
       const v = [e.gamma, e.beta];
       zero = zero || v;                                    // however it is held at first is level
       zero[0] += (v[0] - zero[0]) * 0.002; zero[1] += (v[1] - zero[1]) * 0.002;   // and slowly becomes level again
       this.tilt = [Math.max(-45, Math.min(45, v[0] - zero[0])), Math.max(-45, Math.min(45, v[1] - zero[1]))];
-    });
+    };
+    addEventListener('deviceorientation', this._onTilt);
+    return true;
+  }
+  /** Stop following the tilt; the mirrors go back to the scroll. */
+  tiltOff() {
+    if (this._onTilt) removeEventListener('deviceorientation', this._onTilt);
+    this._onTilt = null; this.tilt = null;
   }
   /** Animate a parameter to a value (ms); pass null to let it return to the page's own. */
   tween(k, to, ms = 700) {
@@ -920,7 +931,9 @@ export class Fields {
     // Cargo kaleidoscope mouse: 20 % of the way each frame
     if (this.touchy) {
       const tl = this.tilt || [0, 0];
-      this.kmouseT = [this.kdrag[0] + tl[0] * 9 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + Math.cos(t * 0.031) * 110];
+      // without tilt, scrolling the page turns the mirrors (with tilt, the phone does)
+      const sc = this.tilt ? 0 : this.scroll;
+      this.kmouseT = [this.kdrag[0] + tl[0] * 9 + sc * 0.35 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + sc * 0.9 + Math.cos(t * 0.031) * 110];
       if (this.tilt) {
         this.mouseT = [0.5 + Math.max(-0.5, Math.min(0.5, tl[0] / 50)), 0.5 - Math.max(-0.5, Math.min(0.5, tl[1] / 50))];   // parallax leans with the phone
         if (this.type === 'ripple' && Math.hypot(tl[0], tl[1]) > 8) this.flowDir = Math.atan2(tl[1], tl[0]);                 // the liquid pours downhill
