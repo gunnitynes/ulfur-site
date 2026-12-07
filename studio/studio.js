@@ -5,12 +5,12 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261206155559';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261206155559';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261207171047';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261207171047';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const LS = { draft: 'ulfur.studio.draft', base: 'ulfur.studio.base', token: 'ulfur.studio.token', repo: 'ulfur.studio.repo' };
+const LS = { draft: 'ulfur.studio.draft', base: 'ulfur.studio.base', token: 'ulfur.studio.token', repo: 'ulfur.studio.repo', keyid: 'ulfur.studio.keyid' };
 const DEFAULT_REPO = { owner: 'gunnitynes', repo: 'ulfur-site', branch: 'main' };
 
 let DRAFT = null;          // the site being edited
@@ -30,6 +30,7 @@ let pvReady = false;
 /* ── boot ─────────────────────────────────────────────────────────── */
 async function boot() {
   try { MEDIA = await (await fetch('../data/media.json', { cache: 'no-store' })).json(); } catch { }
+  await loadKeyFile();
   const saved = localStorage.getItem(LS.draft);
   const published = await loadPublished();
   if (saved) {
@@ -88,7 +89,7 @@ function status(msg) {
   s.textContent = msg || (dirty() ? `draft — not published yet${PENDING.size ? ` · ${PENDING.size} new file${PENDING.size > 1 ? 's' : ''}` : ''}${DELETED.size ? ` · ${DELETED.size} to remove` : ''}` : 'everything is published');
   s.classList.toggle('dirty', !msg && dirty());
   $('#publish').disabled = !dirty();
-  $('#account').textContent = token() ? '● github' : '○ sign in';
+  $('#account').textContent = token() ? (localStorage.getItem(LS.keyid) ? '● signed in' : '● github') : '○ sign in';
 }
 
 /* ── preview link ─────────────────────────────────────────────────── */
@@ -811,7 +812,7 @@ async function gh(path, opt = {}) {
 }
 
 async function publish() {
-  if (!token()) return accountDialog('Sign in with a GitHub key first.');
+  if (!token()) return accountDialog('Sign in first.');
   const msg = prompt('A few words about this change (for the history):', 'Studio edit');
   if (msg === null) return;
   const btn = $('#publish'); btn.disabled = true; status('publishing…');
@@ -848,54 +849,154 @@ async function publish() {
     localStorage.removeItem(LS.draft); localStorage.removeItem(LS.base);
     toast('Published. The live site updates in about a minute.');
     status();
-  } catch (e) { status(); toast('Not published: ' + e.message); btn.disabled = false; }
+  } catch (e) {
+    status(); btn.disabled = false;
+    // a password sign-in whose key was replaced or revoked: ask for the password again
+    if (/^401/.test(e.message) && localStorage.getItem(LS.keyid)) { signOut(); return accountDialog('The saved sign-in stopped working — type the password again.'); }
+    toast('Not published: ' + e.message);
+  }
 }
+
+/* ── the password lock ────────────────────────────────────────────────
+   The owner locks a GitHub key with a password: studio/key.json holds the
+   key encrypted (AES-GCM, key from PBKDF2-SHA256, 600 000 rounds). Úlfur
+   types the password; his browser unlocks the key itself and never shows
+   it. The file is public, so the password must be long. ── */
+let KEYFILE = null;
+const KDF_ROUNDS = 600000;
+async function loadKeyFile() {
+  try { const r = await fetch('key.json', { cache: 'no-store' }); KEYFILE = r.ok ? await r.json() : null; } catch { KEYFILE = null; }
+  // the lock was replaced or removed since this browser signed in: sign in again
+  const id = localStorage.getItem(LS.keyid);
+  if (id && (!KEYFILE || KEYFILE.data.slice(0, 24) !== id)) signOut();
+}
+const b64e = u8 => btoa(String.fromCharCode(...u8));
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function kdf(password, salt, rounds) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function lockKey(payload, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await kdf(password, salt, KDF_ROUNDS);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(payload))));
+  return { v: 1, kdf: 'PBKDF2-SHA256', rounds: KDF_ROUNDS, salt: b64e(salt), iv: b64e(iv), data: b64e(data) };
+}
+async function unlockKey(file, password) {
+  const k = await kdf(password, b64d(file.salt), file.rounds);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(file.iv) }, k, b64d(file.data));   // throws on a wrong password
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function signOut() { localStorage.removeItem(LS.token); localStorage.removeItem(LS.keyid); }
+/** a long password: 16+ characters, or four or more words */
+function strongEnough(p) { return p.length >= 16 || p.trim().split(/[\s\-_.]+/).filter(w => w.length >= 3).length >= 4; }
 
 function accountDialog(lead) {
   const body = $('#dlgBody'); body.innerHTML = '';
+  if (typeof lead !== 'string') lead = '';
+  body.append(h('h3', {}, token() ? 'Signed in' : 'Sign in'));
+  if (lead) body.append(h('p', { class: 'err' }, lead));
+  if (token()) {
+    body.append(h('p', { class: 'hint' }, 'This browser can publish. Sign out on a computer that is not yours.'));
+    const out = h('button', { type: 'button' }, 'sign out'); out.onclick = () => { signOut(); $('#dlg').close(); status(); toast('Signed out.'); };
+    body.append(h('div', { class: 'addbar' }, out));
+  } else if (KEYFILE) {
+    // Úlfur: just the password
+    const pw = h('input', { type: 'password', placeholder: 'password', autocomplete: 'current-password' });
+    const say = h('p', { class: 'hint' });
+    const go = h('button', { class: 'primary', type: 'button' }, 'sign in');
+    const form = h('div', { class: 'pwsign' }, h('label', { class: 'k' }, 'Password'), pw, say, h('div', { class: 'addbar' }, go));
+    const tryIt = async e => {
+      e?.preventDefault();
+      if (!pw.value) return pw.focus();
+      go.disabled = true; say.className = 'hint'; say.textContent = 'opening…';
+      try {
+        const k = await unlockKey(KEYFILE, pw.value);
+        localStorage.setItem(LS.token, k.token);
+        if (k.owner) localStorage.setItem(LS.repo, JSON.stringify({ owner: k.owner, repo: k.repo, branch: k.branch || 'main' }));
+        localStorage.setItem(LS.keyid, KEYFILE.data.slice(0, 24));
+        const pub = await loadPublished(); if (!dirty()) { DRAFT = pub; BASE = JSON.stringify(pub); renderAll(); sendSite(); }
+        $('#dlg').close(); status(); toast('Signed in — you can publish.');
+      } catch {
+        await new Promise(r => setTimeout(r, 900));
+        say.className = 'err'; say.textContent = 'That password is not right.'; pw.select();
+      }
+      go.disabled = false;
+    };
+    go.onclick = tryIt; pw.onkeydown = e => { if (e.key === 'Enter') tryIt(e); };
+    body.append(form);
+    setTimeout(() => pw.focus(), 50);
+  }
+  body.append(ownerSetup(!KEYFILE && !token()));
+  $('#dlg').showModal();
+}
+
+/* the site owner: a GitHub key, tested, and (optionally) locked with a password for Úlfur */
+function ownerSetup(open) {
   const R = repo();
-  body.append(h('h3', {}, 'GitHub key'));
-  if (typeof lead === 'string') body.append(h('p', { class: 'err' }, lead));
+  const box = h('details', { class: 'owner' }); box.open = open;
+  box.append(h('summary', {}, KEYFILE ? 'Site owner: change the key or the password' : 'Site owner: set up publishing'));
   const guide = h('div', { class: 'keyguide' });
-  guide.innerHTML = `<p class="hint">Publishing saves your changes to the site's repository <code>${R.owner}/${R.repo}</code> on GitHub. This browser needs a key for that. You make it once, and it is kept only in this browser.</p>
-  <ol class="hint">
-    <li>Sign in to GitHub as <b>${R.owner}</b>, the account that owns the site. If that is not you, ask its owner to do these steps with you, once.</li>
-    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → new fine-grained key</a>.</li>
-    <li><b>Token name</b>: anything, e.g. <i>studio</i>. <b>Expiration</b>: the longest offered, or no expiration.</li>
-    <li><b>Repository access</b>: <i>Only select repositories</i> → <code>${R.repo}</code>.</li>
-    <li><b>Permissions</b> → Repository permissions → <b>Contents</b>: <i>Read and write</i>. Nothing else is needed.</li>
-    <li>Press <b>Generate token</b>, copy it (it starts with <code>github_pat_</code>) and paste it below. Then press <b>save and test</b>.</li>
+  guide.innerHTML = `<ol class="hint">
+    <li>Signed in to GitHub as <b>${R.owner}</b>, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">a new fine-grained key</a>.</li>
+    <li><b>Repository access</b>: <i>Only select repositories</i> → <code>${R.repo}</code>. <b>Permissions</b> → <b>Contents</b>: <i>Read and write</i>. Nothing else.</li>
+    <li><b>Generate token</b>, copy it (it starts with <code>github_pat_</code>) and paste it below.</li>
+    <li>Choose a long password for Úlfur — four or five random words, e.g. <i>harp-glacier-violet-ninety</i>. The locked key is a public file, so a short password could be guessed.</li>
   </ol>`;
-  body.append(guide);
-  const t = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' }); t.value = token();
+  box.append(guide);
+  const t = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' });
+  const p1 = h('input', { type: 'password', placeholder: 'password for Úlfur', autocomplete: 'new-password' });
+  const p2 = h('input', { type: 'password', placeholder: 'the same again', autocomplete: 'new-password' });
   const rr = h('input', { type: 'text' }); rr.value = `${R.owner}/${R.repo}@${R.branch}`;
   const more = h('details', {}, h('summary', { class: 'hint' }, 'another repository…'), h('label', { class: 'k' }, 'Repository (owner/name@branch)'), rr);
   const say = h('p', { class: 'hint' });
-  body.append(h('label', { class: 'k' }, 'Key'), t, more, say);
-  const save = h('button', { class: 'primary', type: 'button' }, 'save and test');
-  save.onclick = async () => {
-    localStorage.setItem(LS.token, t.value.trim());
+  box.append(h('label', { class: 'k' }, 'GitHub key'), t, h('label', { class: 'k' }, 'Password'), p1, p2, more, say);
+
+  const fail = m => { say.className = 'err'; say.textContent = m; };
+  /** set the key in this browser and check that it can write */
+  const useKey = async () => {
+    const key = t.value.trim();
+    if (!key) throw new Error('Paste the GitHub key first.');
     const m = rr.value.match(/^([\w.-]+)\/([\w.-]+)(?:@([\w./-]+))?$/);
-    if (m) localStorage.setItem(LS.repo, JSON.stringify({ owner: m[1], repo: m[2], branch: m[3] || 'main' }));
-    say.className = 'hint'; say.textContent = 'testing…';
+    if (!m) throw new Error('The repository should look like owner/name@branch.');
+    const target = { owner: m[1], repo: m[2], branch: m[3] || 'main' };
+    localStorage.setItem(LS.token, key); localStorage.setItem(LS.repo, JSON.stringify(target)); localStorage.removeItem(LS.keyid);
     try {
       const info = await gh('');
-      // a key that can read but not write would fail only at publish — say so now
-      if (info.permissions && !info.permissions.push) throw new Error('it can read the site but not change it. Give it Contents: Read and write (step 5).');
-      toast('Key works — you can publish.');
-      const pub = await loadPublished(); if (!dirty()) { DRAFT = pub; BASE = JSON.stringify(pub); renderAll(); sendSite(); }
-      $('#dlg').close(); status();
+      if (info.permissions && !info.permissions.push) throw new Error('it can read the site but not change it. Give it Contents: Read and write.');
     } catch (e) {
-      const why = /401/.test(e.message) ? 'GitHub did not accept this key. Check that it was copied whole and has not expired.'
-        : /404/.test(e.message) ? `this key cannot see ${R.owner}/${R.repo}. In step 4, choose that repository.`
-        : e.message;
-      say.className = 'err'; say.textContent = 'Not working yet: ' + why;
-      status();
+      signOut();
+      throw new Error('The key does not work yet: ' + (/401/.test(e.message) ? 'GitHub did not accept it — copied whole? expired?' : /404/.test(e.message) ? `it cannot see ${target.owner}/${target.repo} — choose that repository for it.` : e.message));
     }
+    return { key, target };
   };
-  const out = h('button', { type: 'button' }, 'forget key'); out.onclick = () => { localStorage.removeItem(LS.token); $('#dlg').close(); status(); };
-  body.append(h('div', { class: 'addbar' }, save, out));
-  $('#dlg').showModal();
+
+  const lock = h('button', { class: 'primary', type: 'button' }, 'lock it with the password and publish');
+  lock.onclick = async () => {
+    if (p1.value !== p2.value) return fail('The two passwords are not the same.');
+    if (!strongEnough(p1.value)) return fail('That password is too short to be safe in a public file. Use at least 16 characters, or four or more words.');
+    lock.disabled = true; say.className = 'hint'; say.textContent = 'testing the key…';
+    try {
+      const { key, target } = await useKey();
+      say.textContent = 'locking…';
+      const file = await lockKey({ token: key, ...target }, p1.value);
+      const path = '/contents/studio/key.json';
+      let sha; try { sha = (await gh(`${path}?ref=${target.branch}`)).sha; } catch { }
+      await gh(path, { method: 'PUT', body: JSON.stringify({ message: KEYFILE ? 'Studio: new locked key' : 'Studio: locked key for password sign-in', content: b64e(new TextEncoder().encode(JSON.stringify(file, null, 1) + '\n')), branch: target.branch, ...(sha ? { sha } : {}) }) });
+      KEYFILE = file; localStorage.setItem(LS.keyid, file.data.slice(0, 24));
+      $('#dlg').close(); status();
+      toast('Done. In about a minute Úlfur can sign in with the password. Send it to him separately from the link.');
+    } catch (e) { fail(e.message); }
+    lock.disabled = false;
+  };
+  const only = h('button', { type: 'button' }, 'just use the key in this browser');
+  only.onclick = async () => {
+    try { await useKey(); const pub = await loadPublished(); if (!dirty()) { DRAFT = pub; BASE = JSON.stringify(pub); renderAll(); sendSite(); } $('#dlg').close(); status(); toast('Key works — you can publish.'); }
+    catch (e) { fail(e.message); }
+  };
+  box.append(h('div', { class: 'addbar' }, lock, only));
+  if (KEYFILE) box.append(h('p', { class: 'hint' }, 'To stop the password working at once: delete the key on GitHub (Settings → Developer settings → Personal access tokens). To change the password: make a new key, lock it here with the new password, then delete the old key on GitHub (old locked copies stay in the site’s history, so the old key must go).'));
+  return box;
 }
 
 async function historyDialog() {

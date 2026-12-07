@@ -216,3 +216,10 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - Media: ✕ removes a file at the next publish (a git tree entry with `sha: null`), but only if nothing uses it (`usedBy()`, plus `CODE_FILES`). Audio over 15 MB, or WAV/AIFF/FLAC, asks first.
 - GitHub key dialog: step-by-step guide with a direct link. "Save and test" checks the key can write and explains a 401 or 404.
 - The studio saves `site.json` with `JSON.stringify(…, null, 1)`, the same format as the repo, so a publish only changes what changed.
+
+## Password sign-in for the studio
+- The owner opens Studio → ○ sign in → "Site owner: set up publishing", pastes a fine-grained GitHub key (Contents read/write on this repository only), picks a long password and presses "lock it with the password and publish".
+- That commits `studio/key.json`: the key encrypted with AES-GCM, using a key derived by PBKDF2-SHA256 at 600 000 rounds. The password must be 16+ characters or four or more words.
+- Úlfur only types the password. His browser unlocks the key and keeps it in localStorage until he signs out.
+- When key.json changes, browsers signed in with the old lock are signed out. A 401 while publishing asks for the password again.
+- To change the password: make a new key, lock it again, then delete the old key on GitHub. Old copies of key.json stay in the git history.

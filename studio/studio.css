@@ -133,3 +133,7 @@ button.onoff.on { border-color: var(--acc); color: var(--acc); opacity: 1; }
 .thumbs figure:hover .rm { opacity: 1; }
 .sounds .rm { position: static; opacity: .6; }
 .sounds li { margin: 4px 0; }
+details.owner { margin-top: 18px; border-top: 1px solid rgba(255,255,255,.12); padding-top: 10px; }
+details.owner > summary { cursor: pointer; opacity: .75; }
+details.owner input { display: block; width: 100%; margin-bottom: 6px; box-sizing: border-box; }
+.pwsign input { width: 100%; box-sizing: border-box; font-size: 15px; }
