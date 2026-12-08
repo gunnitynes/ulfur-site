@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261208002205';
+import { HARP, STRINGS } from './harp.js?v=20261208004329';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -592,7 +592,7 @@ export class Fields {
     this.touchy = matchMedia('(hover: none)').matches;
     this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0;
     this._tps = new Map(); this._pinch = null; this.kvel = [0, 0];   // fingers on the glass
-    this.tw = {}; this.cur = {};                 // animated overrides of any parameter
+    this.tw = {}; this.cur = {}; this.live = {};                 // animated overrides of any parameter
     this.mix = 0; this.mixT = 0; this.tex2 = null;  // a second picture poured in
     this.slit = null; this.glassAmt = 0;         // the reading strip, {x0, x1} css px
 
@@ -624,7 +624,7 @@ export class Fields {
       }
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
-      if (this.touchy && this.fx === 'drop') return;                // phones: no stone in the water
+      if (this.touchy) return;                                       // phones: fingers steer, they never splash or burst
       if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
       if (this.fx === 'shape') this.reshape(); else if (this.fx === 'drop' && this.type === 'ripple') this.splash(e.clientX, e.clientY); else this.burst(e.clientX, e.clientY);
     });
@@ -650,7 +650,8 @@ export class Fields {
       const k = r * r * 1.4;
       this.kdrag[0] += dx * k; this.kdrag[1] += dy * k;
       this.kvel = [dx * k * 0.7, dy * k * 0.7];                               // what it glides on with
-      if ((this.type === 'parallax' || this.type === 'ripple') && !this.tilt) { this.mDelta[0] += dx * 0.8; this.mDelta[1] += dy * 0.8; }
+      if ((this.type === 'parallax' || this.type === 'ripple') && !this.tilt) { const g = this.type === 'parallax' ? 1.6 : 0.8; this.mDelta[0] += dx * g; this.mDelta[1] += dy * g; }
+      if (this.type === 'parallax') this._kspin = (this._kspin || 0) + dx * 0.35;   // a sideways swipe turns the knockouts
     } else if (this._tps.size === 2 && this._pinch && this.type === 'kaleidoscope') {
       const q = this._twoFingers(), P = this._pinch;
       this.cur.zoom = Math.max(40, Math.min(600, P.zoom * q.d / P.d));
@@ -963,7 +964,18 @@ export class Fields {
       const ds = this.scroll - (this._ps ?? this.scroll); this._ps = this.scroll;
       const flows = this.type === 'parallax' || this.type === 'ripple';
       if (this.tilt && flows) { this.mDelta[0] += tl[0] * 0.08; this.mDelta[1] += tl[1] * 0.08; }   // tilt: the field slides downhill
-      else if (!this.tilt && flows && ds) this.mDelta[1] += ds * 0.6;                               // no tilt: scrolling carries the field
+      else if (!this.tilt && flows && ds) this.mDelta[1] += ds * (this.type === 'parallax' ? 1.3 : 0.6);   // no tilt: scrolling carries the field
+      // phones, parallax (Information): the layers answer every move. How fast it is
+      // being moved is an energy that swells the holes, deepens and twists the
+      // layers; scrolling (or tilting) turns the knockouts, and they drift on alone
+      if (this.type === 'parallax') {
+        const v = Math.hypot(this.mSmooth[0], this.mSmooth[1]), k = 1 - Math.pow(0.95, f60);
+        this._pe = (this._pe || 0) + (Math.min(1, v / 22) - (this._pe || 0)) * k;
+        this._kspin = (this._kspin || 0) + ds * 0.22 + ((this.tilt ? tl[0] * 0.02 : 0) + 0.1) * f60;
+        const e = this._pe;
+        this.live = { knockout_rotation: this._kspin, skew: Math.sin(t * 0.19) * 16 + e * 46,
+          knockout: Math.sin(t * 0.27) * 7 + e * 24, depth: 14 + e * 34 };
+      } else this.live = {};
       // without tilt, scrolling the page turns the mirrors (with tilt, the phone does)
       const sc = this.tilt ? 0 : this.scroll;
       this.kmouseT = [this.kdrag[0] + tl[0] * 9 + sc * 0.35 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + sc * 0.9 + Math.cos(t * 0.031) * 110];
@@ -990,7 +1002,7 @@ export class Fields {
 
     if (this.type === 'ripple') this._liquidStep(f60, t, g);
     if (this.type === 'parallax') {
-      const sp = this.P('speed') / 10 * (1 + HARP.level * this.P('listen') * 2);
+      const sp = this.P('speed') / 10 * (1 + HARP.level * this.P('listen') * 2) * (this.touchy ? 1.7 + (this._pe || 0) * 4 : 1);
       const a = this.flowDir ?? (this.P('xy_direction') - this.P('base_rotation')) * Math.PI / 180;
       this.move[0] += Math.cos(a) * sp * f60; this.move[1] += Math.sin(a) * sp * f60;
     }
@@ -1048,7 +1060,8 @@ export class Fields {
     const spec = (BACKDROPS[this.type] || {}).params || {};
     for (const [k, s] of Object.entries(spec)) {
       if (!L[k]) continue;
-      const v = this.cur[k] ?? this.params[k] ?? s.def;
+      let v = this.cur[k] ?? this.params[k] ?? s.def;
+      if (!s.type && this.live[k]) v = /rotation/.test(k) ? ((+v + this.live[k]) % 360 + 360) % 360 : Math.max(s.min, Math.min(s.max, +v + this.live[k]));
       if (s.type === 'color') { const [r, gg, b] = hex(v); gl.uniform3f(L[k], r, gg, b); }
       else if (s.type === 'select') gl.uniform1f(L[k], Math.max(0, s.options.findIndex(o => o[0] === v)));
       else gl.uniform1f(L[k], s.type === 'bool' ? (v ? 1 : 0) : +v);

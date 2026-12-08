@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208002205';
-import { Fields } from './fields.js?v=20261208002205';
-import { Phrase, Dream } from './play.js?v=20261208002205';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208002205';
-import { Drop } from './drop.js?v=20261208002205';
-import { TUNE } from './tune.js?v=20261208002205';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208004329';
+import { Fields } from './fields.js?v=20261208004329';
+import { Phrase, Dream } from './play.js?v=20261208004329';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208004329';
+import { Drop } from './drop.js?v=20261208004329';
+import { TUNE } from './tune.js?v=20261208004329';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -403,7 +403,8 @@ const LAYOUTS = {
     const disc = el('div', 'pdisc');
     const head = el('header', 'phead'), foot = el('footer', 'pfoot');
     const tabs = el('div', 'ptabs'), right = el('div', 'pright');
-    const tab = (m, label) => { const t = button(label); t.dataset.m = m; t.onclick = () => setPlayMode(m); tabs.append(t); return t; };
+    // (on a phone there is no PLAY pill: RESONANCE is a toggle, tap it again to go back to playing)
+    const tab = (m, label) => { const t = button(label); t.dataset.m = m; t.onclick = () => setPlayMode(m === 'resonance' && playMode === 'resonance' && innerWidth < 760 ? 'play' : m); tabs.append(t); return t; };
     tab('play', 'play'); tab('resonance', 'resonance');
     const playCtl = el('div', 'pctl play'), resoCtl = el('div', 'pctl resonance');
     let titled = false;
@@ -464,9 +465,13 @@ const LAYOUTS = {
       wrap.style.setProperty('--dx', x + 'px'); wrap.style.setProperty('--dy', y + 'px'); wrap.style.setProperty('--dr', r + 'px');
       // the sand plate (resonance) is centred on the disc, a little larger
       const m = Math.min(W, H);
-      // (on a phone the disc is far larger than the screen, so the plate keeps to the screen's middle)
-      if (phone) Object.assign(fields.cur, { plateX: 0, plateY: -(0.47 - 0.5) * 2, plate: (Math.min(W * 0.78, H * 0.38) / 2 * 1.55) / (m / 2) });
-      else Object.assign(fields.cur, { plateX: (x / W - 0.5) * 2, plateY: -(y / H - 0.5) * 2, plate: (r * 1.55) / (m / 2) });
+      // (on a phone the sand lies ON the harp, exactly its size and centred on it;
+      // the harp fades to a ghost under it, so the whole plate shows and plays)
+      const pr = phone ? r : r * 1.55;
+      wrap.style.setProperty('--pr', pr + 'px'); wrap.style.setProperty('--pin', phone ? 0 : 1 / 1.55);
+      Object.assign(fields.cur, { plateX: (x / W - 0.5) * 2, plateY: -(y / H - 0.5) * 2, plate: pr / (m / 2) });
+      // (the backdrop's own picture under the plate would sit off the harp there: the ghost harp replaces it)
+      if (phone) fields.cur.image = 0; else delete fields.cur.image;
     };
     placePlay = place;
     requestAnimationFrame(place);
@@ -506,13 +511,13 @@ function setPlayMode(m) {
 const sandHand = new Map();
 function sandAt(e) {
   const room = page.querySelector('.playroom[data-mode="resonance"]'); if (!room) return null;
-  const cs = getComputedStyle(room), cx = parseFloat(cs.getPropertyValue('--dx')), cy = parseFloat(cs.getPropertyValue('--dy')), R = parseFloat(cs.getPropertyValue('--dr')) * 1.55;
+  const cs = getComputedStyle(room), cx = parseFloat(cs.getPropertyValue('--dx')), cy = parseFloat(cs.getPropertyValue('--dy')), R = parseFloat(cs.getPropertyValue('--pr')) || parseFloat(cs.getPropertyValue('--dr')) * 1.55;
   const x = (e.clientX - cx) / R, y = (e.clientY - cy) / R, r = Math.hypot(x, y);
   if (!(r < 1.05)) return null;
   let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI;              // clockwise from the top, as the rim is drawn
   const s = Math.round(a / (2 * Math.PI) * STRINGS) % STRINGS;
-  // the disc covers the middle of the plate, so depth is measured across the ring of sand that shows
-  const inner = 1 / 1.55, u = Math.max(0, Math.min(1, (r - inner) / (1 - inner)));
+  // the disc covers the middle of the plate (not on a phone), so depth is measured across the sand that shows
+  const pin = parseFloat(cs.getPropertyValue('--pin')), inner = isNaN(pin) ? 1 / 1.55 : pin, u = Math.max(0, Math.min(1, (r - inner) / (1 - inner)));
   const h = 1 + Math.min(5, Math.floor((1 - u) * 6));                    // deeper towards the disc, higher harmonics
   return { s, h, r: u };
 }

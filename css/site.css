@@ -790,3 +790,42 @@ body[data-layout="play"] #tilt { display: none; }
   html, body { overscroll-behavior: none; }
   body[data-page="index"] { touch-action: none; }
 }
+
+/* ── round 18: on a phone's front page the menu opens AROUND the harp —
+   two strings above it, two below — sized to the room each side has ── */
+@media (max-width: 760px) {
+  body[data-page="index"] #drop[data-mode="home"] #droplist {
+    position: fixed; inset: 0; width: auto; padding: 0 1.2rem;
+    justify-content: center; gap: .55rem;
+    --bh: clamp(3.4rem, calc((50vh - 30vmin - 6.2rem) / 2), 6.4rem);
+  }
+  body[data-page="index"] #drop[data-mode="home"] .band { height: var(--bh); }
+  body[data-page="index"] #drop[data-mode="home"] .band:nth-child(2) { margin-bottom: calc(60vmin + 1.9rem); }
+  body[data-page="index"] #drop[data-mode="home"] .band .lab { left: 1.2rem; }
+  body[data-page="index"] #drop[data-mode="home"] .band .lab b { font-size: clamp(1.7rem, calc(var(--bh) * .42), 2.4rem); }
+}
+
+/* round 18, Play on a phone: no PLAY pill (RESONANCE toggles), no words over the harp */
+@media (max-width: 760px) {
+  .ptabs button[data-m="play"] { display: none; }
+  .playroom .phead { display: none; }
+  /* resonance: the sand lies on the harp, which sinks to a ghost under it */
+  .playroom[data-mode="resonance"] .pdisc { opacity: .26; pointer-events: none; }
+  .playroom[data-mode="resonance"] .quarry { opacity: .12; }
+  /* the slider and the tuning share the bottom line without spilling off it */
+  .playroom[data-mode="resonance"] .pfoot .pright { gap: .8rem; }
+  .playroom[data-mode="resonance"] .pfoot .pright .pamt { gap: .6rem; }
+  .playroom[data-mode="resonance"] .pfoot .pright .pamt input { width: 26vw; }
+  .playroom[data-mode="resonance"] .pright .tuning .lb { display: none; }
+}
+@media (max-width: 760px) {
+  .playroom[data-mode="resonance"] .pfoot .pright { left: 1.2rem; right: 4.6rem; width: auto; transform: none; justify-content: space-between; }
+  .playroom[data-mode="resonance"] .pfoot .pright .pamt > span { display: none; }
+  .playroom[data-mode="resonance"] .pfoot .pright .pamt input { width: 30vw; }
+  .playroom[data-mode="resonance"] .pright .tuning { font-size: 0; gap: 0; }
+  .playroom[data-mode="resonance"] .pright .tuning select { font-size: .85rem; }
+}
+/* round 18: Information on a phone — a lighter veil so the livelier field shows through */
+@media (max-width: 760px) {
+  body[data-layout="manifesto"] #veil { background: linear-gradient(to bottom, rgba(5,6,10,.08), rgba(5,6,10,.38) 45%, rgba(5,6,10,.5)); }
+}
