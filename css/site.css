@@ -796,15 +796,16 @@ body[data-layout="play"] #tilt { display: none; }
    lines of two, each link only as wide as its name ── */
 @media (max-width: 760px) {
   body[data-page="index"] #drop[data-mode="home"] #droplist {
-    position: fixed; top: auto; bottom: calc(50vh + 30vmin + 1.4rem); left: 1rem; right: 1rem; width: auto;
+    position: fixed; top: auto; bottom: calc(50vh + 30vmin - .3rem); left: 1rem; right: 1rem; width: auto;
     flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .6rem;
   }
   body[data-page="index"] #drop[data-mode="home"] #droplist::before { content: ''; order: 2; flex-basis: 100%; height: 0; }
-  body[data-page="index"] #drop[data-mode="home"] .band { order: 1; flex: none; height: 4.6rem; }
+  body[data-page="index"] #drop[data-mode="home"] .band { order: 1; flex: none; width: calc(50% - .3rem); max-width: 17rem; height: 4.6rem; }
   body[data-page="index"] #drop[data-mode="home"] .band:nth-child(n+3) { order: 3; }
   body[data-page="index"] #drop[data-mode="home"] .band .lab { position: relative; left: auto; right: auto; top: auto; transform: none; display: flex; align-items: center; height: 100%; padding: 0 1.3rem; }
   body[data-page="index"] #drop[data-mode="home"] .band.open .lab { transform: none; }
-  body[data-page="index"] #drop[data-mode="home"] .band .lab b { font-size: clamp(2rem, 6.6vw, 2.8rem); white-space: nowrap; }
+  body[data-page="index"] #drop[data-mode="home"] .band .lab { justify-content: center; padding: 0 .6rem; }
+  body[data-page="index"] #drop[data-mode="home"] .band .lab b { font-size: clamp(1.8rem, 5.6vw, 2.4rem); white-space: nowrap; }
   body[data-page="index"] #drop[data-mode="home"] .band .lab i { display: none; }
 }
 

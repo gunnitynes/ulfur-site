@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261208094216';
+import { HARP, STRINGS } from './harp.js?v=20261208094857';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -76,6 +76,7 @@ uniform float slices, zoom, baseRotation1, rotationSpeed1, baseRotation2, rotati
   rotationCenterX, rotationCenterY, mirrorSlices, hasMouseInteraction, mouseAmount, listen;
 uniform vec2 u_kmouse; uniform float u_cshift;   // device px: the visible screen's centre is this far above the canvas's
 uniform sampler2D u_tex3; uniform vec2 u_tex3Res; uniform float u_swap;   // the name giving way
+uniform float u_over;   // 1: names are laid OVER the page's own mirrors (letters only), not poured in on black
 vec3 kpic(sampler2D t, vec2 uv, vec2 R){
   vec2 zm = vec2(1.5/(zoom/100.) * (R.y/max(1.,R.x)), 1.5/(zoom/100.));
   vec2 q = uv*zm + u_kmouse*mouseAmount/100.*hasMouseInteraction;
@@ -114,7 +115,12 @@ void main(){
       tc = mix(oc, tc, smoothstep(front, front - .45, radius));
       tc += vec3(.88,.94,1.)*.22*exp(-pow((radius - front + .2)/.07, 2.))*sin(e*PI);
     }
-    col = mix(col, tc, u_mix);
+    if (u_over > .5) {
+      // the picture stays; it sinks a little and the letters' light lies on it
+      float ink = clamp(max(tc.r, max(tc.g, tc.b)) * 1.15, 0., 1.);
+      col = mix(col, col * .55, u_mix);
+      col = mix(col, tc, u_mix * ink);
+    } else col = mix(col, tc, u_mix);
   }
   // the harp, if it rings, lights its wedges
   float k = floor((angle + u_time*rotationSpeed1/1e4*50.)/sliceAngle);
@@ -1047,6 +1053,7 @@ export class Fields {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
     L.u_tex2Res && gl.uniform2f(L.u_tex2Res, t2.w, t2.h);
     u1('u_mix', this.tex2 ? this.mix : 0);
+    u1('u_over', this.tex2?.type ? 1 : 0);
     if (L.u_swap) {
       let e = 1;
       if (this.tex3) {
