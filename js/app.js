@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208135815';
-import { Fields } from './fields.js?v=20261208135815';
-import { Phrase, Dream } from './play.js?v=20261208135815';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208135815';
-import { Drop } from './drop.js?v=20261208135815';
-import { TUNE } from './tune.js?v=20261208135815';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208140349';
+import { Fields } from './fields.js?v=20261208140349';
+import { Phrase, Dream } from './play.js?v=20261208140349';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208140349';
+import { Drop } from './drop.js?v=20261208140349';
+import { TUNE } from './tune.js?v=20261208140349';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -346,13 +346,27 @@ function scrollSelect() {
   const wrap = page?.querySelector('.index'); 
   const rows = wrap ? [...wrap.querySelectorAll('.list li')] : [];
   if (!rows.length) { selLi = null; return; }
-  const line = innerHeight * 0.42;
+  // the line sits a little higher at the very top, so the first work is in focus as the page opens
+  const line = innerHeight * (0.3 + 0.12 * Math.min(1, scrollY / (innerHeight * 0.3)));
   let best = null, bd = Infinity;
   for (const li of rows) {
     const r = (li.querySelector('.t') || li).getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - line);
     if (d < bd) { bd = d; best = li; }
   }
-  if (bd > innerHeight * 0.16) best = null;                        // between the lists: nothing is selected
+  // between the lists nothing is selected; past either end of the list the
+  // first / last work stays selected (else at the very bottom its note opening
+  // and closing would change the page's length and make it flicker)
+  if (bd > innerHeight * 0.16) {
+    const r = (best.querySelector('.t') || best).getBoundingClientRect(), c = (r.top + r.bottom) / 2;
+    const past = (best === rows[rows.length - 1] && c < line) || (best === rows[0] && c > line);
+    if (!past) best = null;
+  }
+  // a little stickiness: the note opening and closing moves the rows, so the
+  // selection only moves on when the next row is clearly nearer the line
+  if (best && selLi && best !== selLi && selLi.isConnected) {
+    const r = (selLi.querySelector('.t') || selLi).getBoundingClientRect();
+    if (Math.abs((r.top + r.bottom) / 2 - line) < bd + 28) best = selLi;
+  }
   if (best === selLi) return;
   selLi?.classList.remove('sel'); selLi = best;
   wrap.classList.toggle('focusing', !!best);

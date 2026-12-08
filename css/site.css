@@ -869,3 +869,11 @@ body[data-layout="play"] #tilt { display: none; }
   .index .list li .n { transition: opacity .4s, max-height .5s, margin .5s, font-size .45s; }
   .index .list li.sel .n { font-size: 1.85rem; line-height: 1.4; max-height: 12em; }
 }
+/* …and only the work in focus shows its note; the others are plain white headings */
+@media (hover: none) {
+  .index .list li .n { opacity: 0; max-height: 0; margin-top: 0; }
+  .index .list li.sel .n { opacity: .85; max-height: 12em; margin-top: 1.2rem; }
+  .index.focusing .list li .t, .index .list li .t { opacity: 1; }
+}
+/* room after the last work, so it too can reach the line */
+@media (hover: none) { .index { padding-bottom: 55vh; } }
