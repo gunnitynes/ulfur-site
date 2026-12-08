@@ -862,3 +862,10 @@ body[data-layout="play"] #tilt { display: none; }
   .index .list li .t, .index .list li .n { transition: transform .5s cubic-bezier(.2,.7,.1,1), opacity .35s, max-height .5s, margin .5s; }
 }
 @media (max-width: 760px) { #tune .tt { display: none; } #tune { gap: .9rem; margin-right: .2rem; } }
+/* Works on a phone: the work on the line turns red and its note grows (only while selected) */
+@media (hover: none) {
+  .index .list li .t { transition: transform .5s cubic-bezier(.2,.7,.1,1), opacity .35s, color .35s; }
+  .index .list li.sel .t { color: #ff2a1f; }
+  .index .list li .n { transition: opacity .4s, max-height .5s, margin .5s, font-size .4s; }
+  .index .list li.sel .n { font-size: 1.5rem; line-height: 1.4; max-height: 9em; }
+}
