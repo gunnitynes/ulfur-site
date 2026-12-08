@@ -137,7 +137,7 @@ export class Segulharpa {
     if (this._building) return this._building;
     this._building = (async () => {
       const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      await ctx.audioWorklet.addModule(new URL('./harp-worklet.js?v=20261208094857', import.meta.url));
+      await ctx.audioWorklet.addModule(new URL('./harp-worklet.js?v=20261208100419', import.meta.url));
       this.master = ctx.createGain(); this.master.gain.value = 0;
       // safety: bus compressor + soft ceiling
       const comp = ctx.createDynamicsCompressor();

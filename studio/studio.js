@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261208094857';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261208094857';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261208100419';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261208100419';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,17 +33,54 @@ async function boot() {
   await loadKeyFile();
   const saved = localStorage.getItem(LS.draft);
   const published = await loadPublished();
-  if (saved) {
-    DRAFT = JSON.parse(saved);
-    BASE = localStorage.getItem(LS.base) || JSON.stringify(published);
-    if (BASE !== JSON.stringify(published) && JSON.stringify(DRAFT) !== BASE) toast('Your unpublished draft is back. The published site has changed since — check before publishing.');
-    else if (JSON.stringify(DRAFT) !== BASE) toast('Your unpublished draft is back.');
-  } else { DRAFT = published; BASE = JSON.stringify(published); }
+  const pub = JSON.stringify(published), oldBase = localStorage.getItem(LS.base);
+  if (saved && oldBase && saved !== oldBase) {
+    // a draft with real edits: if the site has been published since (from
+    // another browser, or by a site update), the edits are laid over the
+    // site as it is NOW, so nothing published since is undone
+    const draft = JSON.parse(saved);
+    if (oldBase === pub) { DRAFT = draft; toast('Your unpublished draft is back.'); }
+    else {
+      const m = rebaseDraft(draft, JSON.parse(oldBase), published);
+      DRAFT = m.site;
+      toast(m.kept.length ? 'The site was updated since your draft. Your unpublished changes (' + m.kept.join(', ') + ') were kept on top of the new version.' : 'The site was updated since your draft — the studio now shows the new version.');
+    }
+    BASE = pub;
+    localStorage.setItem(LS.draft, JSON.stringify(DRAFT)); localStorage.setItem(LS.base, BASE);
+    if (JSON.stringify(DRAFT) === BASE) { localStorage.removeItem(LS.draft); localStorage.removeItem(LS.base); }
+  } else {
+    // no draft, or one with no edits in it: always the published site as it is now
+    DRAFT = published; BASE = pub;
+    if (saved) { localStorage.removeItem(LS.draft); localStorage.removeItem(LS.base); }
+  }
   await restorePending();
   wire();
   renderAll();
   status();
   if (pvReady) sendSite();
+}
+
+/* Three-way: take the published site, and put back only what the draft
+   changed compared with the version it started from — per site setting and
+   per page (matched by its address). Returns the names of what was kept. */
+function rebaseDraft(draft, base, pub) {
+  const J = x => JSON.stringify(x), out = JSON.parse(J(pub)), kept = [];
+  const S = { ...draft.site }, B = base.site || {};
+  for (const k of new Set([...Object.keys(S), ...Object.keys(B)])) {
+    if (J(S[k]) === J(B[k])) continue;
+    if (S[k] === undefined) delete out.site[k]; else out.site[k] = S[k];
+    kept.push('site: ' + k);
+  }
+  const bySlug = list => new Map((list || []).map(p => [p.slug, p]));
+  const D = bySlug(draft.pages), Bp = bySlug(base.pages);
+  out.pages = out.pages.filter(p => !(Bp.has(p.slug) && !D.has(p.slug) && (kept.push('removed ' + p.title), true)));
+  out.pages = out.pages.map(p => {
+    const d = D.get(p.slug), b = Bp.get(p.slug);
+    if (d && b && J(d) !== J(b)) { kept.push(d.title || d.slug); return d; }
+    return p;
+  });
+  for (const d of draft.pages || []) if (!Bp.has(d.slug) && !out.pages.some(p => p.slug === d.slug)) { out.pages.push(d); kept.push('new page ' + (d.title || d.slug)); }
+  return { site: out, kept };
 }
 
 async function loadPublished() {
@@ -409,7 +446,7 @@ function fieldTab(ed, pg) {
   const ck = h('select'); CLICKS.forEach(([v, l]) => ck.append(h('option', { value: v }, l)));
   ck.value = CLICKS.some(([v]) => v === bd.click) ? bd.click || '' : '';
   ck.onchange = () => { if (ck.value) bd.click = ck.value; else delete bd.click; changed('backdrop'); changed('site'); };
-  if (bd.type !== 'none') ed.append(h('label', { class: 'k' }, 'A click on the background'), ck);
+  if (bd.type !== 'none') ed.append(h('label', { class: 'k' }, 'A click on the background (computers — on phones a touch steers the field instead)'), ck);
   ed.append(h('p', { class: 'hint' }, 'Every field listens to the harp: string energies and loudness reach the shader, so what visitors play changes what they see.'));
 
   if (bd.type === 'kaleidoscope') {
