@@ -783,3 +783,10 @@ body[data-layout="play"] #tilt { display: none; }
   .phead { z-index: 4; }
   .phead .small { text-shadow: 0 0 10px rgba(0,0,0,.85), 0 0 24px rgba(0,0,0,.6); }
 }
+
+/* phones: pulling down never reloads the page; on the front page every touch
+   steers the mirrors (nothing there scrolls) */
+@media (hover: none) {
+  html, body { overscroll-behavior: none; }
+  body[data-page="index"] { touch-action: none; }
+}

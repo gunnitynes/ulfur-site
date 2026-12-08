@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261207225706';
+import { HARP, STRINGS } from './harp.js?v=20261208002205';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -591,6 +591,7 @@ export class Fields {
     // the visitor makes with the tilt button (see tiltOn)
     this.touchy = matchMedia('(hover: none)').matches;
     this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0;
+    this._tps = new Map(); this._pinch = null; this.kvel = [0, 0];   // fingers on the glass
     this.tw = {}; this.cur = {};                 // animated overrides of any parameter
     this.mix = 0; this.mixT = 0; this.tex2 = null;  // a second picture poured in
     this.slit = null; this.glassAmt = 0;         // the reading strip, {x0, x1} css px
@@ -610,29 +611,51 @@ export class Fields {
       // Cargo: mouse in px, scaled by a factor that depends on zoom, smoothed later
       const z = (this.P('zoom') ?? 217) / 100 / 5, r = 0.35 * z + (1 - z);
       if (e.pointerType === 'mouse') this.kmouseT = [r * e.clientX * r, r * e.clientY * r];
-      else if (this._tp && this._tp.id === e.pointerId) {
-        // a finger does not jump the picture to where it lands: dragging slides it
-        this.kdrag[0] += (e.clientX - this._tp.x) * r * r * 1.4; this.kdrag[1] += (e.clientY - this._tp.y) * r * r * 1.4;
-        this._tp.x = e.clientX; this._tp.y = e.clientY;
-      }
-      this._mouseFlow(e);
+      else if (this._tps.has(e.pointerId)) this._touchMove(e, r);
+      if (e.pointerType === 'mouse') this._mouseFlow(e);             // fingers push the field in _touchMove
       if (this.type === 'ripple' && !this.touchy) this._trail(e);   // phones: no water under the finger
       if (this.hands.has(e.pointerId)) this.hands.set(e.pointerId, pt(e));
       else if (e.pointerType === 'mouse') this.hands.set('hover', pt(e));
     }, { passive: true });
     addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse') this._tp = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (e.pointerType !== 'mouse') {
+        this._tps.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.kvel = [0, 0];
+        if (this._tps.size === 2) this._pinch = this._twoFingers();
+      }
       this.down = 1; const p = pt(e);
       this.hands.set(e.pointerId, p);
       if (this.touchy && this.fx === 'drop') return;                // phones: no stone in the water
       if (this.fx === 'none' || e.target.closest?.('a,button,input,label,select,textarea,iframe,.float,.face,.surface,#drop,#sound,.filings .w')) return;
       if (this.fx === 'shape') this.reshape(); else if (this.fx === 'drop' && this.type === 'ripple') this.splash(e.clientX, e.clientY); else this.burst(e.clientX, e.clientY);
     });
-    const up = e => { this.down = 0; this.hands.delete(e.pointerId); if (this._tp?.id === e.pointerId) this._tp = null; };
+    const up = e => { this.down = 0; this.hands.delete(e.pointerId); this._tps.delete(e.pointerId); if (this._tps.size < 2) this._pinch = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     document.addEventListener('pointerleave', () => this.hands.delete('hover'));
     this._frame = this._frame.bind(this);
     requestAnimationFrame(this._frame);
+  }
+
+  /* ── fingers (phones) ──
+     one finger slides the picture through the mirrors and, let go mid-swipe,
+     it glides on; two fingers pinch to zoom and twist to turn the mirrors.
+     On the flowing fields a finger pushes the current. */
+  _twoFingers() {
+    const [a, b] = [...this._tps.values()];
+    return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), zoom: +this.P('zoom') || 217, rot: +this.P('baseRotation1') || 0 };
+  }
+  _touchMove(e, r) {
+    const p = this._tps.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (this._tps.size === 1) {
+      const k = r * r * 1.4;
+      this.kdrag[0] += dx * k; this.kdrag[1] += dy * k;
+      this.kvel = [dx * k * 0.7, dy * k * 0.7];                               // what it glides on with
+      if ((this.type === 'parallax' || this.type === 'ripple') && !this.tilt) { this.mDelta[0] += dx * 0.8; this.mDelta[1] += dy * 0.8; }
+    } else if (this._tps.size === 2 && this._pinch && this.type === 'kaleidoscope') {
+      const q = this._twoFingers(), P = this._pinch;
+      this.cur.zoom = Math.max(40, Math.min(600, P.zoom * q.d / P.d));
+      this.cur.baseRotation1 = P.rot + (q.a - P.a) * 180 / Math.PI;
+    }
   }
 
   /** Can this device follow its tilt at all? */
@@ -931,6 +954,16 @@ export class Fields {
     // Cargo kaleidoscope mouse: 20 % of the way each frame
     if (this.touchy) {
       const tl = this.tilt || [0, 0];
+      // a swipe glides on after the finger lifts, slowing down
+      if (!this._tps.size && (this.kvel[0] || this.kvel[1])) {
+        this.kdrag[0] += this.kvel[0] * f60; this.kdrag[1] += this.kvel[1] * f60;
+        const d = Math.pow(0.92, f60); this.kvel = [this.kvel[0] * d, this.kvel[1] * d];
+        if (Math.hypot(...this.kvel) < 0.02) this.kvel = [0, 0];
+      }
+      const ds = this.scroll - (this._ps ?? this.scroll); this._ps = this.scroll;
+      const flows = this.type === 'parallax' || this.type === 'ripple';
+      if (this.tilt && flows) { this.mDelta[0] += tl[0] * 0.08; this.mDelta[1] += tl[1] * 0.08; }   // tilt: the field slides downhill
+      else if (!this.tilt && flows && ds) this.mDelta[1] += ds * 0.6;                               // no tilt: scrolling carries the field
       // without tilt, scrolling the page turns the mirrors (with tilt, the phone does)
       const sc = this.tilt ? 0 : this.scroll;
       this.kmouseT = [this.kdrag[0] + tl[0] * 9 + sc * 0.35 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + sc * 0.9 + Math.cos(t * 0.031) * 110];
