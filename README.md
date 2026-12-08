@@ -231,3 +231,10 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
   - iOS asks for permission on the first tap (`fields.tiltOn()` from `touchend`).
 - Front harp is 60vmin. Play: the buttons sit on one row you can swipe, with tuning and the slider under it. The dark bottom fade is gone on the front page and Play.
 - Work pages: no glass strip. The name turns in the mirrors above, and the words sit on a frosted card below; a tap outside the card closes it.
+
+## Round 18 (phones)
+- Touch no longer sets off ripples or bursts on any page.
+- Front page menu opens around the harp: two links above it, two below.
+- Play: no PLAY pill (tap RESONANCE again to go back) and no text over the harp.
+- Resonance: the sand lies on the harp, centred and the same size; the harp shows faintly under it.
+- Information: the background answers scrolling, swiping and tilt much more strongly (layers spin, twist and open as you move).
