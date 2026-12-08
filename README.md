@@ -238,3 +238,9 @@ GitHub Pages lets browsers keep every file for 10 minutes, so after a deploy a v
 - Play: no PLAY pill (tap RESONANCE again to go back) and no text over the harp.
 - Resonance: the sand lies on the harp, centred and the same size; the harp shows faintly under it.
 - Information: the background answers scrolling, swiping and tilt much more strongly (layers spin, twist and open as you move).
+
+## Round 19
+- Phones: the front-page menu opens as two lines of name-sized links above the harp.
+- Segulharpa: no PLAY pill under the harp on phones (tap the harp, or the link at the bottom); the SoundCloud player is gone (the link stays).
+- Arborescence: the album's own player. In the studio, open the page's track list and press "♪ add song…" on a track to upload its song. As soon as one track has a song the list becomes a player (play button, the song that is on, a line to move in it, every track clickable). It keeps playing across pages and shows in the header player.
+- Works on phones: an invisible line just above the middle of the screen selects the work crossing it as you scroll.
