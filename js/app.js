@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208020212';
-import { Fields } from './fields.js?v=20261208020212';
-import { Phrase, Dream } from './play.js?v=20261208020212';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208020212';
-import { Drop } from './drop.js?v=20261208020212';
-import { TUNE } from './tune.js?v=20261208020212';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208094216';
+import { Fields } from './fields.js?v=20261208094216';
+import { Phrase, Dream } from './play.js?v=20261208094216';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208094216';
+import { Drop } from './drop.js?v=20261208094216';
+import { TUNE } from './tune.js?v=20261208094216';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -1064,10 +1064,11 @@ function embed(b) {
   else if (/bandcamp\.com\/EmbeddedPlayer/.test(u)) src = u;
   const d = el('div', 'embed ' + kind);
   if (b.height) d.style.height = b.height + 'px';
-  // outside players load on request: no third-party requests until asked
-  const ph = html('div', 'ph', '◦ load player — ' + esc(new URL(src, location.href).hostname.replace('www.', '')));
-  ph.onclick = () => { const f = el('iframe'); f.src = src; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.loading = 'lazy'; if (b.height) f.style.height = b.height + 'px'; d.replaceChildren(f); };
-  d.append(ph);
+  // outside players load by themselves as they come near the screen (lazy), no click needed
+  const f = el('iframe'); f.src = src; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.loading = 'lazy';
+  f.title = new URL(src, location.href).hostname.replace('www.', '') + ' player';
+  if (b.height) f.style.height = b.height + 'px';
+  d.append(f);
   return d;
 }
 
