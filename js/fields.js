@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261208004329';
+import { HARP, STRINGS } from './harp.js?v=20261208020212';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -978,7 +978,10 @@ export class Fields {
       } else this.live = {};
       // without tilt, scrolling the page turns the mirrors (with tilt, the phone does)
       const sc = this.tilt ? 0 : this.scroll;
-      this.kmouseT = [this.kdrag[0] + tl[0] * 9 + sc * 0.35 + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + sc * 0.9 + Math.cos(t * 0.031) * 110];
+      // (bounded: it swings round the middle instead of drifting off it, so on a long
+      // page like Works the name typed into the field stays in the mirrors)
+      const sx = Math.sin(sc * 0.004) * 160, sy = Math.sin(sc * 0.0035) * 260;
+      this.kmouseT = [this.kdrag[0] + tl[0] * 9 + sx + Math.sin(t * 0.045) * 140, this.kdrag[1] + tl[1] * 9 + sy + Math.cos(t * 0.031) * 110];
       if (this.tilt) {
         this.mouseT = [0.5 + Math.max(-0.5, Math.min(0.5, tl[0] / 50)), 0.5 - Math.max(-0.5, Math.min(0.5, tl[1] / 50))];   // parallax leans with the phone
         if (this.type === 'ripple' && Math.hypot(tl[0], tl[1]) > 8) this.flowDir = Math.atan2(tl[1], tl[0]);                 // the liquid pours downhill

@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208004329';
-import { Fields } from './fields.js?v=20261208004329';
-import { Phrase, Dream } from './play.js?v=20261208004329';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208004329';
-import { Drop } from './drop.js?v=20261208004329';
-import { TUNE } from './tune.js?v=20261208004329';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261208020212';
+import { Fields } from './fields.js?v=20261208020212';
+import { Phrase, Dream } from './play.js?v=20261208020212';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261208020212';
+import { Drop } from './drop.js?v=20261208020212';
+import { TUNE } from './tune.js?v=20261208020212';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -238,6 +238,43 @@ function drawPin() {
   }
 }
 
+/* ALBUM PLAYER: play/pause, the song that is on, a line to move in it, and
+   the track list itself as the playlist. It drives the one site player
+   (js/tune.js), so the song goes on when you leave the page. */
+function albumPlayer(A, ul) {
+  const box = el('div', 'album');
+  box.innerHTML = '<div class="ahead"><button class="ap" type="button" aria-label="Play the album"><i></i></button>'
+    + '<div class="anow"><b></b><span class="atime"></span></div></div><div class="abar" aria-hidden="true"><i></i></div>';
+  box.append(ul);
+  const mine = () => TUNE.album === A.tag;
+  const play = j => TUNE.queue(A.tag, A.songs, j);
+  box.querySelector('.ap').onclick = () => mine() ? TUNE.toggle() : play(0);
+  ul.querySelectorAll('li.asong').forEach(li => {
+    const go = () => play(+li.dataset.k);
+    li.addEventListener('click', go);
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  box.querySelector('.abar').onclick = e => {
+    const a = TUNE.a; if (!mine() || !a.duration) return;
+    const r = e.currentTarget.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * a.duration;
+  };
+  const t2 = v => isFinite(v) ? Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') : '–:––';
+  const draw = () => {
+    if (!box.isConnected && box.dataset.built) { TUNE.a.removeEventListener('timeupdate', draw); document.removeEventListener('tune', draw); return; }
+    if (box.isConnected) box.dataset.built = 1;
+    const on = mine(), j = on ? TUNE.i : 0, a = TUNE.a, playing = on && TUNE.playing;
+    box.classList.toggle('on', playing);
+    box.querySelector('.ap').setAttribute('aria-label', playing ? 'Pause' : 'Play the album');
+    box.querySelector('.anow b').textContent = A.songs[j]?.title || '';
+    box.querySelector('.atime').textContent = on && a.duration ? t2(a.currentTime) + ' / ' + t2(a.duration) : A.songs.length + (A.songs.length > 1 ? ' songs' : ' song');
+    box.querySelector('.abar i').style.transform = `scaleX(${on && a.duration ? a.currentTime / a.duration : 0})`;
+    ul.querySelectorAll('li.asong').forEach(li => li.classList.toggle('now', on && +li.dataset.k === TUNE.i));
+  };
+  TUNE.a.addEventListener('timeupdate', draw); document.addEventListener('tune', draw);
+  draw();
+  return box;
+}
+
 function markSong() {
   const m = TUNE.now, on = TUNE.playing;
   page.querySelectorAll('.list li.song').forEach(li => li.classList.toggle('now', on && !!m && TUNE.find(li.querySelector('.t')?.textContent) === TUNE.i));
@@ -300,8 +337,33 @@ function stayScroll() {
 }
 addEventListener('scroll', stayScroll, { passive: true });
 
+/* WORKS on a phone (no hover): an invisible line a little above the middle of
+   the screen. The work that crosses it as you scroll is the one selected —
+   it steps out, shows its note, and the field types its name, as a hover does. */
+let selLi = null;
+function scrollSelect() {
+  if (!matchMedia('(hover: none)').matches) return;
+  const wrap = page?.querySelector('.index'); 
+  const rows = wrap ? [...wrap.querySelectorAll('.list li')] : [];
+  if (!rows.length) { selLi = null; return; }
+  const line = innerHeight * 0.42;
+  let best = null, bd = Infinity;
+  for (const li of rows) {
+    const r = (li.querySelector('.t') || li).getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - line);
+    if (d < bd) { bd = d; best = li; }
+  }
+  if (bd > innerHeight * 0.16) best = null;                        // between the lists: nothing is selected
+  if (best === selLi) return;
+  selLi?.classList.remove('sel'); selLi = best;
+  wrap.classList.toggle('focusing', !!best);
+  if (best) { best.classList.add('sel'); best.dispatchEvent(new PointerEvent('pointerenter')); }
+  else if (PAGE.typefeed && fields?.ok) fields.preview(null, 900);
+}
+addEventListener('scroll', scrollSelect, { passive: true });
+
 function render() {
   rings = []; instruments = []; magnets = []; drifts = []; strings = null;
+  selLi = null; setTimeout(scrollSelect, 700);       // works on a phone: the row on the line is selected
   TUNE.node(); TUNE.set(SITE.site.music);            // before the lists, so their names know their songs
   page.innerHTML = '';
   const L = PAGE.layout || 'column';
@@ -741,6 +803,9 @@ const BLOCKS = {
   embed: b => embed(b),
   list: b => {
     const ul = el('ul', 'list ' + (b.style || 'works'));
+    // a track list whose rows have songs uploaded is the album's own player
+    const withSong = b.style === 'tracks' ? (b.items || []).map((it, k) => [it, k]).filter(([it]) => it.src && (!it.hidden || PREVIEW)) : [];
+    const album = withSong.length ? { tag: 'album:' + PAGE.slug + ':' + (PAGE.blocks || []).indexOf(b), songs: withSong.map(([it]) => ({ title: it.title || '', src: it.src })), idx: new Map(withSong.map(([, k], j) => [k, j])) } : null;
     ul.addEventListener('pointerleave', () => { if (PAGE.typefeed) fields.preview(null, 900); });
     (b.items || []).forEach((it, k) => {
       if (it.hidden && !PREVIEW) return;
@@ -756,8 +821,10 @@ const BLOCKS = {
       body.append(t);
       if (it.note) body.append(html('div', 'n', md(it.note)));
       li.append(y, body);
+      // a track with its own song is part of the album player (below)
+      if (album && it.src) { li.classList.add('asong'); li.tabIndex = 0; li.setAttribute('role', 'button'); li.dataset.k = album.idx.get(k); }
       // a name with an uploaded song plays it
-      if (!live && TUNE.find(it.title) >= 0) {
+      else if (!live && TUNE.find(it.title) >= 0) {
         li.classList.add('song'); li.tabIndex = 0; li.setAttribute('role', 'button');
         const go = () => TUNE.pick(TUNE.find(it.title));
         li.addEventListener('click', go);
@@ -771,7 +838,7 @@ const BLOCKS = {
       });
       ul.append(li);
     });
-    return ul;
+    return album ? albumPlayer(album, ul) : ul;
   },
   float: b => {
     // the floating harp: it leans a little toward you, and a click lets

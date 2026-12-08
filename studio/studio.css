@@ -137,3 +137,4 @@ details.owner { margin-top: 18px; border-top: 1px solid rgba(255,255,255,.12); p
 details.owner > summary { cursor: pointer; opacity: .75; }
 details.owner input { display: block; width: 100%; margin-bottom: 6px; box-sizing: border-box; }
 .pwsign input { width: 100%; box-sizing: border-box; font-size: 15px; }
+.items .it.tr { grid-template-columns: 44px 1fr 1fr 70px 120px 22px 26px; }

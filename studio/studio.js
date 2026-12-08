@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261208004329';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261208004329';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261208020212';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261208020212';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -359,13 +359,26 @@ function itemsEditor(b, onInput) {
   const box = h('div', { class: 'items' });
   const draw = () => {
     box.innerHTML = '';
-    box.append(h('div', { class: 'it hint' }, h('span', {}, 'year'), h('span', {}, 'title'), h('span', {}, 'note'), h('span', {}, 'link'), h('span')));
+    const tr = b.style === 'tracks';
+    box.append(h('div', { class: 'it hint' + (tr ? ' tr' : '') }, h('span', {}, 'year'), h('span', {}, 'title'), h('span', {}, 'note'), h('span', {}, 'link'), ...(tr ? [h('span', {}, 'song'), h('span')] : []), h('span')));
+    if (tr) box.append(h('p', { class: 'hint' }, 'Add a song to a track and this list becomes the album\u2019s own player on the site: a play button, the song that is on, and every track clickable. It keeps playing if the visitor goes to another page. mp3 is best.'));
     (b.items || []).forEach((it, i) => {
       const row = h('div', { class: 'it' });
       for (const k of ['year', 'title', 'note', 'link']) {
         const x = h('input', { type: 'text', placeholder: k }); x.value = it[k] || '';
         x.oninput = () => { if (x.value) it[k] = x.value; else delete it[k]; onInput && onInput(); changed('site'); };
         row.append(x);
+      }
+      // tracks: each row can have its own song — the list then becomes the album's player on the site
+      if (b.style === 'tracks') {
+        row.classList.add('tr');
+        const name = it.src ? it.src.split('/').pop() : '';
+        const song = h('button', { title: it.src ? 'Song: ' + it.src + ' — click to change' : 'Upload or choose this track\u2019s song' }, it.src ? '♪ ' + name : '♪ add song…');
+        song.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px' + (it.src ? '' : ';opacity:.7');
+        song.onclick = () => pickMedia('audio', it.src, v => { it.src = v; draw(); changed('site', { rerender: true }); });
+        const off = h('button', { title: 'Take the song off this track (the file stays in Media)' }, '−');
+        off.disabled = !it.src; off.onclick = () => { delete it.src; draw(); changed('site', { rerender: true }); };
+        row.append(song, off);
       }
       const del = h('button', { title: 'Remove row' }, '✕'); del.onclick = () => { b.items.splice(i, 1); draw(); changed('site'); };
       row.append(del); box.append(row);
@@ -646,7 +659,7 @@ function trackNames() {
   const out = [];
   DRAFT.pages.forEach(p => (p.blocks || []).forEach(b => {
     if (b.type !== 'list' || b.hidden) return;
-    (b.items || []).forEach((it, k) => { if (it.title && !it.link && !it.hidden) out.push({ page: p.title, n: String(k + 1).padStart(2, '0'), title: it.title }); });
+    (b.items || []).forEach((it, k) => { if (it.title && !it.link && !it.hidden && !it.src) out.push({ page: p.title, n: String(k + 1).padStart(2, '0'), title: it.title }); });
   }));
   return out;
 }
