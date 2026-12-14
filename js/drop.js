@@ -25,6 +25,33 @@ export class Drop {
     this.btn.setAttribute('aria-expanded', on);
     this.list.inert = !on;                       // closed: out of reach for keyboards and screen readers
     if (!on) this.items.forEach(o => o.el.classList.contains('open') && this._close(o));
+    this._push(on);
+  }
+
+  /** phones: the menu drops down from its icon and the page moves down out of
+      its way (the page and the floating harp slide by the list's height) */
+  _push(on) {
+    const B = document.body;
+    clearTimeout(this._unpush);
+    if (on && matchMedia('(max-width: 760px)').matches && !this.portal) {
+      // only as far as needed: the first thing on screen goes just below the last string
+      const below = this.list.getBoundingClientRect().bottom + 16;
+      let top = Infinity;
+      for (const n of document.querySelectorAll('#page :is(h1,h2,h3,p,li,img,figure,iframe,.blk,.album,.pdisc,.ptabs), #stay .float')) {
+        const r = n.getBoundingClientRect();
+        if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
+        if (getComputedStyle(n).visibility === 'hidden') continue;
+        top = Math.min(top, Math.max(0, r.top));
+      }
+      const d = top === Infinity ? 0 : below - top;
+      B.style.setProperty('--push', Math.max(0, d) + 'px');
+      B.classList.add('menupush');
+      requestAnimationFrame(() => B.classList.add('menupushed'));
+    } else if (B.classList.contains('menupush')) {
+      B.classList.remove('menupushed');
+      // let it slide back, then drop the transform (it would otherwise hold fixed layers inside the page)
+      this._unpush = setTimeout(() => B.classList.remove('menupush'), 650);
+    }
   }
 
   /** items: [{ slug, label, blurb, image, here }] */
