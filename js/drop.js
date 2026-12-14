@@ -33,7 +33,8 @@ export class Drop {
   _push(on) {
     const B = document.body;
     clearTimeout(this._unpush);
-    if (on && matchMedia('(max-width: 760px)').matches && !this.portal) {
+    // (no wait for a page's arrival picture to finish fading: the first open on a page pushes too)
+    if (on && matchMedia('(max-width: 760px)').matches) {
       // only as far as needed: the first thing on screen goes just below the last string
       const below = this.list.getBoundingClientRect().bottom + 16;
       let top = Infinity;
@@ -43,10 +44,14 @@ export class Drop {
         if (getComputedStyle(n).visibility === 'hidden') continue;
         top = Math.min(top, Math.max(0, r.top));
       }
-      const d = top === Infinity ? 0 : below - top;
+      let d = top === Infinity ? 0 : below - top;
+      // the front page: the harp floats free below the menu, so it moves down by the whole menu
+      if (document.body.dataset.page === 'index') d = Math.max(d, below - this.btn.getBoundingClientRect().bottom);
       B.style.setProperty('--push', Math.max(0, d) + 'px');
-      B.classList.add('menupush');
-      requestAnimationFrame(() => B.classList.add('menupushed'));
+      // at once, not on the next frame: right after a page arrives frames can be
+      // seconds apart, and the page would only move after the menu was already open
+      B.classList.add('menupush'); void B.offsetHeight;      // (the layout read lets the slide still animate)
+      B.classList.add('menupushed');
     } else if (B.classList.contains('menupush')) {
       B.classList.remove('menupushed');
       // let it slide back, then drop the transform (it would otherwise hold fixed layers inside the page)
@@ -89,7 +94,8 @@ export class Drop {
 
   /** the band sweeps sideways across the whole width, then opens into the page */
   enter(o) {
-    if (this.portal) return;
+    // a new choice while the last page's picture is still fading: that one goes at once
+    if (this.portal) { if (this.portal.dataset.leaving) { this.portal.remove(); this.portal = null; } else return; }
     const r = o.el.getBoundingClientRect();
     const cs = getComputedStyle(o.el), bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
     const top = r.top + bt, bot = innerHeight - r.bottom + bb;
@@ -137,10 +143,11 @@ export class Drop {
     Promise.all([sweep.finished, arrived]).then(async () => {
       // let go slowly: the picture dissolves while the page folds out of it
       await new Promise(res => setTimeout(res, 120));
+      p.dataset.leaving = 1;
       const fade = p.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }],
         { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-      await fade.finished;
-      p.remove(); this.portal = null;
+      await fade.finished.catch(() => {});
+      p.remove(); if (this.portal === p) this.portal = null;
     });
   }
 
