@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261214135440';
-import { Fields } from './fields.js?v=20261214135440';
-import { Phrase, Dream } from './play.js?v=20261214135440';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261214135440';
-import { Drop } from './drop.js?v=20261214135440';
-import { TUNE } from './tune.js?v=20261214135440';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261214141900';
+import { Fields } from './fields.js?v=20261214141900';
+import { Phrase, Dream } from './play.js?v=20261214141900';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261214141900';
+import { Drop } from './drop.js?v=20261214141900';
+import { TUNE } from './tune.js?v=20261214141900';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -90,6 +90,14 @@ async function reveal(first) {
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // the field has drawn a frame
   B.classList.add('unboot'); B.classList.remove('booting');
   setTimeout(() => B.classList.remove('unboot'), 1600);
+  // once the first page is in, get every other page's field ready in idle
+  // moments (one at a time), so later page changes have nothing heavy to do
+  setTimeout(() => {
+    const todo = (SITE?.pages || []).filter(p => p.backdrop && !p.hidden && p !== PAGE).map(p => p.backdrop);
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+    const step = () => { const bd = todo.shift(); if (!bd) return; Promise.resolve(fields.warm?.(bd)).finally(() => idle(step, { timeout: 2000 })); };
+    idle(step, { timeout: 2000 });
+  }, 3500);
 }
 
 /* ── routing ──────────────────────────────────────────────────────── */
@@ -110,6 +118,8 @@ async function route(first = false, keepScroll = false) {
   const portal = viaPortal; viaPortal = false;
   // a page that opens already folded (Works) is never shown as a flat picture
   const straight = next.fold === false;
+  // the next page's picture starts loading now, while this one leaves
+  const ready = !first && changed && next.backdrop ? fields.warm?.(next.backdrop) : null;
   if (!first && changed) {
     page.classList.add('out');
     if (portal) await wait(60);
@@ -118,12 +128,14 @@ async function route(first = false, keepScroll = false) {
       if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
       fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
       await wait(700);
-    } else await wait(260);
+    } else await wait(420);
   }
   PAGE = next;
   document.body.classList.toggle('nopin', !!(PAGE.work || PAGE.hidePin));
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
-  if (changed && !first && (!wasLens || straight) && !portal) { $('#fields').classList.add('out'); await wait(380); }
+  // the field goes all the way out (its whole fade) before it is swapped, so the swap never shows
+  if (changed && !first && (!wasLens || straight) && !portal) { $('#fields').classList.add('out'); await Promise.all([wait(560), ready]); }
+  else if (ready) await Promise.race([ready, wait(1200)]);
   // from a name in the mirrors to that work's own page: the name stays, and
   // the bright hovered copy settles into the page's quieter one
   const carry = !first && PAGE.backdrop?.text && fields.tex2?.type && fields.mix > 0.2;
@@ -140,9 +152,11 @@ async function route(first = false, keepScroll = false) {
   }
   if (PREVIEW) parent.postMessage({ type: 'route', slug: PAGE.slug, shaderError: err }, '*');
   render();
+  if (!keepScroll && changed) scrollTo(0, 0);          // to the top while it is still hidden, never a visible jump
+  // one drawn frame of the new field and page before they fade in
+  if (changed && !first) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   $('#fields').classList.remove('out');
   page.classList.remove('out');
-  if (!keepScroll && changed) scrollTo(0, 0);
   drawMenu(); drawPin(); drawOrbs();
   if (HARP.on && changed && !first) HARP.strike(PAGE.string ?? 0, 0.35);
   // a drone that is playing keeps playing from page to page; a page with its own

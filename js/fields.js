@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261214135440';
+import { HARP, STRINGS } from './harp.js?v=20261214141900';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -773,8 +773,12 @@ export class Fields {
     if (type === 'shader') body = def.wrap(code || SHADER_TEMPLATE);
     if (!body) body = `void main(){ outColor = vec4(0.,0.,0.,u_fade); }`;
     try {
-      const pr = this._prog(HEAD + body);
-      if (this.prog) this.gl.deleteProgram(this.prog);
+      // compiled once and kept: going back to a page reuses its program (no stall)
+      this.progCache = this.progCache || new Map();
+      const src = HEAD + body;
+      let pr = this.progCache.get(src);
+      if (!pr) { pr = this._prog(src); if (type !== 'shader') this.progCache.set(src, pr); }
+      if (this.prog && ![...this.progCache.values()].some(x => x.p === this.prog)) this.gl.deleteProgram(this.prog);
       this.prog = pr.p; this.loc = pr.loc; this.type = type;
       return null;
     } catch (e) {
@@ -782,6 +786,20 @@ export class Fields {
       this.onError && this.onError(msg);
       return msg;
     }
+  }
+
+  /** Get a backdrop ready without showing it: its program compiled, its picture
+      decoded and uploaded. Done one at a time in idle moments, so that the
+      page change itself has nothing heavy left to do. */
+  async warm(bd) {
+    if (!this.ok || !bd) return;
+    const def = BACKDROPS[bd.type]; 
+    if (def?.frag && bd.type !== 'shader') {
+      const src = HEAD + def.frag;
+      this.progCache = this.progCache || new Map();
+      if (!this.progCache.has(src)) try { this.progCache.set(src, this._prog(src)); } catch { }
+    }
+    if (bd.image && !bd.text) await this._tex(bd.image);
   }
 
   /** Show a backdrop: {type, image, params, code}. */

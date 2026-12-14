@@ -869,3 +869,9 @@ body[data-layout="play"] #tilt { display: none; }
   body.menupushed #page, body.menupushed #stay { translate: 0 var(--push, 0px); }
   body.menupush:not(.menupushed) #page, body.menupush:not(.menupushed) #stay { transition: translate .9s cubic-bezier(.65,0,.35,1) .15s, opacity .9s ease; }
 }
+
+/* smoother page changes: leave quickly and quietly, arrive slowly */
+#page { transition: opacity .75s cubic-bezier(.2,.7,.2,1), transform .95s cubic-bezier(.2,.7,.1,1); }
+#page.out { transition: opacity .4s cubic-bezier(.4,0,1,1), transform .45s cubic-bezier(.4,0,1,1); }
+#fields { transition: opacity .9s cubic-bezier(.2,.7,.2,1); }
+#fields.out { transition: opacity .5s cubic-bezier(.4,0,1,1); }

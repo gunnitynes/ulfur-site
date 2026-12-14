@@ -138,16 +138,21 @@ export class Drop {
       [{ clipPath: band, offset: 0 }, { clipPath: wide, offset: 0.42 }, { clipPath: full, offset: 1 }],
       { duration: 1050, easing: 'cubic-bezier(.62,0,.3,1)', fill: 'forwards' });
     // the page is built behind the picture while it is still opening
-    const arrived = Promise.race([
-      new Promise(res => setTimeout(res, 650)).then(() => this.onEnter?.(o)),
-      new Promise(res => setTimeout(res, 4000)),          // never hang on a slow load
-    ]);
+    // the page is built once the picture has covered the screen, so the
+    // sweep itself never stutters while the next page is being made
+    const arrived = sweep.finished.then(() => Promise.race([
+      this.onEnter?.(o),
+      new Promise(res => setTimeout(res, 3000)),          // never hang on a slow load
+    ]));
     Promise.all([sweep.finished, arrived]).then(async () => {
       // let go slowly: the picture dissolves while the page folds out of it
-      await new Promise(res => setTimeout(res, 120));
+      // two frames for the new page to be drawn once, then a long soft fade
+      // (opacity only: a full-screen blur stutters on phones)
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+      await new Promise(res => setTimeout(res, 140));
       p.dataset.leaving = 1;
-      const fade = p.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }],
-        { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      const fade = p.animate([{ opacity: 1 }, { opacity: 0 }],
+        { duration: 1500, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
       await fade.finished.catch(() => {});
       p.remove(); if (this.portal === p) this.portal = null;
     });
