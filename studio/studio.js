@@ -5,8 +5,8 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261214141900';
-import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261214141900';
+import { BACKDROPS, SHADER_TEMPLATE } from '../js/fields.js?v=20261214225922';
+import { TUNINGS, DEFAULTS, STRINGS, parseTuning } from '../js/harp.js?v=20261214225922';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -750,7 +750,7 @@ function musicEditor(ed) {
 /* ── media ────────────────────────────────────────────────────────── */
 function mediaEditor(ed) {
   ed.append(h('h2', {}, 'Media'));
-  ed.append(h('p', { class: 'hint' }, 'Pictures are resized in your browser before upload (largest side 2400 px). GIFs and SVGs are kept as they are. New files go up with your next publish. ✕ removes a file from the site at the next publish — only files nothing uses can be removed.'));
+  ed.append(h('p', { class: 'hint' }, 'Pictures are resized in your browser before upload (largest side 2000 px). GIFs and SVGs are kept as they are. New files go up with your next publish. ✕ removes a file from the site at the next publish — only files nothing uses can be removed.'));
   ed.append(dropZone('images'), thumbs('images', null, null, true));
   ed.append(h('label', { class: 'k' }, 'Sounds'), dropZone('audio'));
   const list = h('ul', { class: 'sounds' });
@@ -825,12 +825,12 @@ async function addUpload(file, kind) {
   let blob = file, ext = (file.name.split('.').pop() || '').toLowerCase();
   if (kind === 'images' && !/gif|svg/.test(file.type)) {
     const im = await createImageBitmap(file);
-    const scale = Math.min(1, 2400 / Math.max(im.width, im.height));
+    const scale = Math.min(1, 2000 / Math.max(im.width, im.height));
     const keepPng = file.type === 'image/png' && file.size < 1.5e6 && scale === 1;
     if (!keepPng && (scale < 1 || file.size > 900e3 || !/jpe?g|png|webp/.test(ext))) {
       const c = new OffscreenCanvas(Math.round(im.width * scale), Math.round(im.height * scale));
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.86 }); ext = 'jpg';
+      blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 }); ext = 'jpg';
     }
   }
   if (blob.size > 40e6) { toast('That file is over 40 MB — too big for the site.'); return null; }
