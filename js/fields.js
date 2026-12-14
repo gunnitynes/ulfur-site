@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261214135145';
+import { HARP, STRINGS } from './harp.js?v=20261214135440';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -596,7 +596,7 @@ export class Fields {
     // and turns as the page scrolls; following the phone's tilt is a choice
     // the visitor makes with the tilt button (see tiltOn)
     this.touchy = matchMedia('(hover: none)').matches;
-    this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0;
+    this.kdrag = [0, 0]; this.tilt = null; this.cshift = 0; this.pushY = 0; this.pushTw = null;
     this._tps = new Map(); this._pinch = null; this.kvel = [0, 0];   // fingers on the glass
     this.tw = {}; this.cur = {}; this.live = {};                 // animated overrides of any parameter
     this.mix = 0; this.mixT = 0; this.tex2 = null;  // a second picture poured in
@@ -697,6 +697,8 @@ export class Fields {
     if (to === null) to = (this.params || {})[k] ?? (BACKDROPS[this.type]?.params?.[k]?.def);
     this.tw[k] = { from: +from, to: +to, t0: performance.now(), ms, release: arguments[1] === null };
   }
+  /** move the mirrors' centre down by px (the phone menu's push), animated */
+  push(px, open) { this.pushTw = { from: this.pushY || 0, to: px, t0: performance.now(), wait: open ? 0 : 150, ms: open ? 600 : 900, open }; }
   /** Pour a picture (url, or a texture from typeTexture) into the field; null drains it. */
   async preview(src, ms = 500) {
     this._pv = src;
@@ -996,6 +998,15 @@ export class Fields {
     // the canvas is as tall as the screen with the browser's bars hidden; centre
     // the mirrors on what is visible now (where the harp is)
     this.cshift += (Math.max(0, c.clientHeight - innerHeight) / 2 * dpr - this.cshift) * Math.min(1, 0.12 * f60);
+    // the phone menu pushes the front page down: the mirrors' centre goes down with
+    // the harp, on the same curves as the page (out: .6 s ease-out; back: .15 s wait, .9 s ease-in-out)
+    const pw = this.pushTw;
+    if (pw) {
+      const q = Math.max(0, Math.min(1, (now - pw.t0 - pw.wait) / pw.ms));
+      const e = pw.open ? 1 - Math.pow(1 - q, 3) : (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2);
+      this.pushY = pw.from + (pw.to - pw.from) * e;
+      if (q >= 1) this.pushTw = null;
+    }
     if (this.kmouse[0] === -1) this.kmouse = [...this.kmouseT];
     else { const k = 1 - Math.pow(0.8, f60); this.kmouse[0] += (this.kmouseT[0] - this.kmouse[0]) * k; this.kmouse[1] += (this.kmouseT[1] - this.kmouse[1]) * k; }
     // tweens
@@ -1048,7 +1059,7 @@ export class Fields {
       gl.uniform4f(L.u_sA, ...sh.a); gl.uniform4f(L.u_sB, ...sh.b); gl.uniform1f(L.u_st, e);
     }
     L.u_kmouse && gl.uniform2f(L.u_kmouse, 0.005 * this.kmouse[0], 0.005 * this.kmouse[1]);
-    L.u_cshift && gl.uniform1f(L.u_cshift, this.cshift);
+    L.u_cshift && gl.uniform1f(L.u_cshift, this.cshift - (this.pushY || 0) * dpr);
     const t2 = this.tex2 || this.blank;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
     L.u_tex2Res && gl.uniform2f(L.u_tex2Res, t2.w, t2.h);

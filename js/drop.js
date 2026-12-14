@@ -52,10 +52,12 @@ export class Drop {
       // seconds apart, and the page would only move after the menu was already open
       B.classList.add('menupush'); void B.offsetHeight;      // (the layout read lets the slide still animate)
       B.classList.add('menupushed');
+      document.dispatchEvent(new CustomEvent('menupush', { detail: { px: Math.max(0, d), open: true } }));
     } else if (B.classList.contains('menupush')) {
       B.classList.remove('menupushed');
+      document.dispatchEvent(new CustomEvent('menupush', { detail: { px: 0, open: false } }));
       // let it slide back, then drop the transform (it would otherwise hold fixed layers inside the page)
-      this._unpush = setTimeout(() => B.classList.remove('menupush'), 650);
+      this._unpush = setTimeout(() => B.classList.remove('menupush'), 1200);
     }
   }
 

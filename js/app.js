@@ -6,12 +6,12 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261214135145';
-import { Fields } from './fields.js?v=20261214135145';
-import { Phrase, Dream } from './play.js?v=20261214135145';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261214135145';
-import { Drop } from './drop.js?v=20261214135145';
-import { TUNE } from './tune.js?v=20261214135145';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261214135440';
+import { Fields } from './fields.js?v=20261214135440';
+import { Phrase, Dream } from './play.js?v=20261214135440';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261214135440';
+import { Drop } from './drop.js?v=20261214135440';
+import { TUNE } from './tune.js?v=20261214135440';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -336,6 +336,8 @@ function stayScroll() {
   S.style.transform = S.dataset.mode !== 'home' ? `translateY(${-scrollY}px)` : '';
 }
 addEventListener('scroll', stayScroll, { passive: true });
+// phones: on the front page the menu's push moves the mirrors' centre with the harp
+document.addEventListener('menupush', e => { if (fields?.ok && (PAGE === SITE.pages[0] || fields.pushY)) fields.push(PAGE === SITE.pages[0] ? e.detail.px : 0, e.detail.open); });
 
 /* WORKS on a phone (no hover): an invisible line a little above the middle of
    the screen. The work that crosses it as you scroll is the one selected —

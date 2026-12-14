@@ -867,4 +867,5 @@ body[data-layout="play"] #tilt { display: none; }
 @media (max-width: 760px) {
   body.menupush #page, body.menupush #stay { transition: translate .6s cubic-bezier(.2,.8,.2,1), opacity .9s ease; }
   body.menupushed #page, body.menupushed #stay { translate: 0 var(--push, 0px); }
+  body.menupush:not(.menupushed) #page, body.menupush:not(.menupushed) #stay { transition: translate .9s cubic-bezier(.65,0,.35,1) .15s, opacity .9s ease; }
 }
