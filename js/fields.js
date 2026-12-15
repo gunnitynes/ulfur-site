@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261214225922';
+import { HARP, STRINGS } from './harp.js?v=20261215141149';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -697,6 +697,7 @@ export class Fields {
     if (to === null) to = (this.params || {})[k] ?? (BACKDROPS[this.type]?.params?.[k]?.def);
     this.tw[k] = { from: +from, to: +to, t0: performance.now(), ms, release: arguments[1] === null };
   }
+  _fam(f) { return /[,"']/.test(f) ? f : `"${f}"`; }
   /** move the mirrors' centre down by px (the phone menu's push), animated */
   push(px, open) { this.pushTw = { from: this.pushY || 0, to: px, t0: performance.now(), wait: open ? 0 : 150, ms: open ? 600 : 900, open }; }
   /** Pour a picture (url, or a texture from typeTexture) into the field; null drains it. */
@@ -724,11 +725,11 @@ export class Fields {
     if (opts.image) { g.globalAlpha = 0.45; g.drawImage(opts.image, 0, 0, S, S); g.globalAlpha = 1; }
     g.fillStyle = opts.ink || '#fff'; g.textBaseline = 'alphabetic';
     const words = String(main).toUpperCase().split(/\s+/);
-    let size = 230; g.font = `700 ${size}px Karla, sans-serif`;
+    let size = 230; g.font = `700 ${size}px ${this._fam(this.font || 'Karla')}, sans-serif`;
     const widest = Math.max(...words.map(w => g.measureText(w).width));
-    size = Math.min(260, size * (S * 0.9) / Math.max(1, widest)); g.font = `700 ${size}px Karla, sans-serif`;
+    size = Math.min(260, size * (S * 0.9) / Math.max(1, widest)); g.font = `700 ${size}px ${this._fam(this.font || 'Karla')}, sans-serif`;
     words.forEach((w, i) => g.fillText(w, S * 0.05, S * 0.18 + (i + 1) * size * 0.86));
-    if (sub) { g.font = `400 54px "Space Mono", monospace`; g.fillText(String(sub), S * 0.05, S * 0.12); }
+    if (sub) { g.font = `400 54px ${this._fam(this.monoFont || 'Space Mono')}, monospace`; g.fillText(String(sub), S * 0.05, S * 0.12); }
     const gl = this.gl;
     // two slots for names passing each other, plus one for a page's own ground
     this._tt = this._tt || {};

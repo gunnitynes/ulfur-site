@@ -7,8 +7,8 @@
 <title>Studio — Úlfur</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/fonts.css">
-<link rel="stylesheet" href="studio.css?v=20261214225922">
-<script type="module" src="studio.js?v=20261214225922"></script>
+<link rel="stylesheet" href="studio.css?v=20261215141149">
+<script type="module" src="studio.js?v=20261215141149"></script>
 </head>
 <body>
 <header id="top">
@@ -33,10 +33,13 @@
       <ol id="pages"></ol>
     </section>
     <section>
-      <h3>Instrument &amp; site</h3>
+      <h3>The whole site</h3>
       <ol class="flat">
+        <li><button data-panel="design">Design — fonts, menu, layout</button></li>
+        <li><button data-panel="code">Code — your CSS &amp; JavaScript</button></li>
+        <li><button data-panel="files">Files — the whole site</button></li>
         <li><button data-panel="harp">Harp — tuning &amp; physics</button></li>
-        <li><button data-panel="site">Site — menu, colours</button></li>
+        <li><button data-panel="site">Site — menu, colours, music</button></li>
         <li><button data-panel="media">Media — pictures &amp; sounds</button></li>
         <li><button data-panel="help">How this works</button></li>
       </ol>
@@ -53,11 +56,14 @@
     <div class="pvbar">
       <span id="pvPath">/</span>
       <span class="sp"></span>
+      <button id="arrangeBtn" hidden title="Drag blocks in the preview">move blocks</button>
+      <button id="pvReload" title="Load the preview again">⟳</button>
       <button data-dev="desk" class="on">computer</button>
       <button data-dev="phone">phone</button>
       <button id="pvOpen" title="Open the draft in its own tab">↗</button>
     </div>
-    <div id="pvFrameWrap"><iframe id="pv" src="../index.html?preview" title="Live preview"></iframe></div>
+    <div id="pvErr" hidden></div>
+    <div id="pvFrameWrap"><iframe id="pv" title="Live preview"></iframe></div>
   </section>
 </div>
 

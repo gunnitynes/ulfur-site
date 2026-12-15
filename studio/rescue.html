@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rescue — Úlfur</title>
+<!-- The way back when something else is broken. Everything it needs is in this one
+     file: it loads nothing from the site or the studio, and the studio can't edit it. -->
+<style>
+  body { margin: 0 auto; max-width: 720px; padding: 8vh 24px; background: #07070f; color: #e9eaf4; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font-weight: 500; font-size: 26px; } p { color: rgba(220,220,240,.7); }
+  input[type=password] { background: #0f0f20; color: inherit; border: 1px solid #444a66; padding: 9px 10px; font: inherit; width: 280px; max-width: 100%; box-sizing: border-box; }
+  button { background: none; color: inherit; border: 1px solid #565d7d; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; } button:hover { border-color: #fff; } button:disabled { opacity: .4; }
+  li { display: flex; gap: 14px; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.1); } ul { padding: 0; list-style: none; }
+  #say { min-height: 1.5em; color: #ffb38a; } label { display: block; margin: 14px 0; } a { color: #dff3ff; }
+</style>
+</head>
+<body>
+<h1>Rescue</h1>
+<p>Puts the whole site back to an earlier version. Use it if a change stopped the site or the studio from opening. Nothing is lost: going back is itself a new version.</p>
+<form id="in"><input id="pw" type="password" placeholder="studio password" autocomplete="current-password" aria-label="Studio password"> <button>sign in</button></form>
+<p id="say" role="status"></p>
+<div id="main" hidden>
+  <label><input type="checkbox" id="st"> Put the studio back too (only if the studio itself will not open)</label>
+  <p><button id="drafts">Throw away the unpublished draft in this browser</button></p>
+  <ul id="list"></ul>
+</div>
+<p><a href="./">back to the studio</a></p>
+<script type="module">
+const $ = s => document.querySelector(s), say = t => { $('#say').textContent = t; };
+const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let token = localStorage.getItem('ulfur.studio.token') || '', R = { owner: 'gunnitynes', repo: 'ulfur-site', branch: 'main', ...JSON.parse(localStorage.getItem('ulfur.studio.repo') || '{}') };
+async function gh(path, body, method) {
+  const r = await fetch(`https://api.github.com/repos/${R.owner}/${R.repo}${path}`, { method: method || (body ? 'POST' : 'GET'), cache: 'no-store', body: body && JSON.stringify(body), headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).message || r.statusText)); return r.json();
+}
+async function list() {
+  const L = await gh(`/commits?per_page=60&sha=${R.branch}`); $('#in').hidden = true; $('#main').hidden = false; say(''); $('#list').replaceChildren();
+  L.forEach((c, i) => {
+    const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button'), when = new Date(c.commit.author.date).toLocaleString();
+    t.textContent = when + ' — ' + c.commit.message.split('\n')[0]; b.textContent = i ? 'go back to this' : 'now'; b.disabled = !i;
+    b.onclick = async () => { if (!confirm('Put the whole site back to ' + when + '?')) return; b.disabled = true; say('working…'); try { await back(c.sha, when); await list(); say('Done. The live site follows in about a minute.'); } catch (e) { b.disabled = false; say('Not done: ' + e.message); } };
+    li.append(t, b); $('#list').append(li);
+  });
+}
+async function back(sha, when) {
+  const head = (await gh(`/git/ref/heads/${R.branch}`)).object.sha, [now, old] = await Promise.all([gh('/git/commits/' + head), gh('/git/commits/' + sha)]);
+  const st = (await gh('/git/trees/' + now.tree.sha)).tree.find(x => x.path === 'studio'); let keep;
+  // the locked key and this page always stay as they are now
+  if ($('#st').checked) keep = (await gh('/git/trees/' + st.sha)).tree.filter(f => /^(key\.json|rescue\.html)$/.test(f.path)).map(f => ({ path: 'studio/' + f.path, mode: f.mode, type: 'blob', sha: f.sha }));
+  else keep = [{ path: 'studio', mode: '040000', type: 'tree', sha: st.sha }];
+  const tree = await gh('/git/trees', { base_tree: old.tree.sha, tree: keep });
+  const c = await gh('/git/commits', { message: 'Rescue: whole site put back to ' + when, tree: tree.sha, parents: [head] });
+  await gh(`/git/refs/heads/${R.branch}`, { sha: c.sha }, 'PATCH');
+}
+$('#in').onsubmit = async e => {
+  e.preventDefault(); say('opening…');
+  try {
+    const f = await (await fetch('key.json', { cache: 'no-store' })).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode($('#pw').value.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: u8(f.salt), iterations: f.rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(f.iv) }, k, u8(f.data))));
+    token = p.token; if (p.owner) R = { owner: p.owner, repo: p.repo, branch: p.branch || 'main' };
+  } catch { return say('That password is not right.'); }
+  list().catch(e => say(e.message));
+};
+$('#drafts').onclick = () => {
+  if (!confirm('Throw away everything in this browser that was not published? This cannot be undone.')) return;
+  for (const k of ['draft', 'base', 'deleted']) localStorage.removeItem('ulfur.studio.' + k);
+  const r = indexedDB.deleteDatabase('ulfur-studio'); r.onsuccess = () => say('The draft is gone. The studio opens with the published site.'); r.onblocked = () => say('Close the studio’s other tabs, then try again.');
+};
+if (token) list().catch(() => { token = ''; });
+</script>
+</body>
+</html>

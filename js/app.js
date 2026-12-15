@@ -6,12 +6,13 @@
    receives drafts by postMessage.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261214225922';
-import { Fields } from './fields.js?v=20261214225922';
-import { Phrase, Dream } from './play.js?v=20261214225922';
-import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261214225922';
-import { Drop } from './drop.js?v=20261214225922';
-import { TUNE } from './tune.js?v=20261214225922';
+import { HARP, Segulharpa, STRINGS } from './harp.js?v=20261215141149';
+import { Fields } from './fields.js?v=20261215141149';
+import { Phrase, Dream } from './play.js?v=20261215141149';
+import { instrumentBlock, DISC, FACE } from './instrument.js?v=20261215141149';
+import { Drop } from './drop.js?v=20261215141149';
+import { TUNE } from './tune.js?v=20261215141149';
+import { DESIGN, CODE, freePage } from './design.js?v=20261215141149';
 
 const $ = (s, el = document) => el.querySelector(s);
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -20,6 +21,22 @@ let playMode = 'play', placePlay = null;
 let SITE = null, PAGE = null, fields = null, nav = null, rings = [], instruments = [], rafOn = false, viaPortal = false, portalDone = null;
 let magnets = [], drifts = [], strings = null;
 const page = $('#page');
+
+/* ── ULFUR: what your own JavaScript can hold on to (studio → Design → Code).
+   ULFUR.block('name', (b, i) => node)    a new kind of block  (block type "Your own block")
+   ULFUR.layout('name', page => node)     a new page layout    (type its name under Layout)
+   ULFUR.on('page', page => …)            every time a page has been drawn ── */
+const HOOKS = { page: [], leave: [] };
+const API = window.ULFUR = {
+  get site() { return SITE; }, get page() { return PAGE; }, get fields() { return fields; },
+  harp: HARP, tune: TUNE, md, el, html,
+  go: slug => { location.hash = slug === 'index' ? '' : slug; },
+  on: (what, f) => { (HOOKS[what] = HOOKS[what] || []).push(f); },
+  block: (name, make) => { OWN[name] = make; }, layout: (name, make) => { LAYOUTS[name] = make; },
+  mk: (b, i = 0) => mk(b, i),
+};
+const OWN = {};
+const hook = (what, x) => (HOOKS[what] || []).forEach(f => { try { f(x); } catch (e) { CODE.report('site', e); } });
 
 /* ── boot ─────────────────────────────────────────────────────────── */
 async function boot() {
@@ -51,6 +68,8 @@ async function boot() {
     SITE = await (await fetch('data/site.json', { cache: PREVIEW ? 'no-store' : 'no-cache' })).json();   // no-cache: always ask whether it changed
   } catch (e) { page.innerHTML = '<div class="column">The site could not load its data.</div>'; document.body.classList.remove('booting'); return; }
   applySite();
+  // your own code first, so its blocks and layouts are there when the first page is drawn (never waits more than 3 s)
+  if (SITE.site.js) await Promise.race([CODE.site(SITE.site.js, API), new Promise(r => setTimeout(r, 3000))]);
   addEventListener('hashchange', () => route());
   // whatever happens below, the page is shown: one failing extra must
   // never leave the content hidden behind the loading veil
@@ -71,6 +90,9 @@ function applySite() {
   r.setProperty('--text', s.text || '#fff');
   r.setProperty('--accent', s.accent || '#dff3ff');
   r.setProperty('--ground', s.ground || '#05060a');
+  DESIGN.site(s);
+  if (fields) { fields.font = DESIGN.fontTitle; fields.monoFont = DESIGN.fontMono; }
+  if (nav) { nav.plain = DESIGN.trans !== 'sweep'; nav.pace = DESIGN.speed || 1; }
   HARP.configure(s.harp || {});
   drawMenu();
 }
@@ -108,6 +130,8 @@ function slugFromHash() {
   return p ? p.slug : h.toLowerCase();
 }
 
+/* a pause in a page change, at the pace set in the studio */
+const beat = ms => wait(ms * DESIGN.speed);
 async function route(first = false, keepScroll = false) {
   let slug = slugFromHash();
   if (slug === 'resonance' && SITE.pages.find(p => p.slug === 'resonance')?.hidden && !PREVIEW) { playMode = 'resonance'; history.replaceState(null, '', '#play'); slug = 'play'; }
@@ -122,19 +146,21 @@ async function route(first = false, keepScroll = false) {
   const ready = !first && changed && next.backdrop ? fields.warm?.(next.backdrop) : null;
   if (!first && changed) {
     page.classList.add('out');
-    if (portal) await wait(60);
-    else if (wasLens && fields.ok && !next.backdrop?.text && !straight) {
+    if (portal) await beat(60);
+    else if (DESIGN.trans === 'sweep' && wasLens && fields.ok && !next.backdrop?.text && !straight) {
       // UNFOLD: the mirrors open out to a single pane while the next picture pours in
       if (next.backdrop?.image) fields.preview(next.backdrop.image, 300);
       fields.tween('slices', 1, 760); fields.tween('zoom', 90, 760);
-      await wait(700);
-    } else await wait(420);
+      await beat(700);
+    } else await beat(420);
   }
+  if (PAGE || first) { CODE.leave(); if (PAGE) hook('leave', PAGE); }
   PAGE = next;
+  DESIGN.page(PAGE);
   document.body.classList.toggle('nopin', !!(PAGE.work || PAGE.hidePin));
   document.title = PAGE.slug === 'index' ? SITE.site.title : `${PAGE.title.replace(/<[^>]+>/g, '')} — ${SITE.site.title}`;
   // the field goes all the way out (its whole fade) before it is swapped, so the swap never shows
-  if (changed && !first && (!wasLens || straight) && !portal) { $('#fields').classList.add('out'); await Promise.all([wait(560), ready]); }
+  if (changed && !first && (!wasLens || straight || DESIGN.trans !== 'sweep') && !portal) { $('#fields').classList.add('out'); await Promise.all([beat(560), ready]); }
   else if (ready) await Promise.race([ready, wait(1200)]);
   // from a name in the mirrors to that work's own page: the name stays, and
   // the bright hovered copy settles into the page's quieter one
@@ -143,7 +169,7 @@ async function route(first = false, keepScroll = false) {
   if (!carry) { fields.preview(null, 10); fields.mix = 0; }
   const err = await fields.set(PAGE.backdrop || { type: 'none' });
   if (carry) fields.preview(null, 1600);
-  if (fields.type === 'kaleidoscope' && changed && !first && PAGE.fold !== false && !PAGE.backdrop?.text) {
+  if (DESIGN.trans === 'sweep' && fields.type === 'kaleidoscope' && changed && !first && PAGE.fold !== false && !PAGE.backdrop?.text) {
     // FOLD: arriving in a kaleidoscope, the single pane folds into its mirrors.
     // Through the dropdown it folds slower, out of the picture that is fading away.
     fields.cur.slices = 1; fields.cur.zoom = 90;
@@ -152,6 +178,8 @@ async function route(first = false, keepScroll = false) {
   }
   if (PREVIEW) parent.postMessage({ type: 'route', slug: PAGE.slug, shaderError: err }, '*');
   render();
+  hook('page', PAGE);
+  if (PAGE.js) CODE.page(PAGE.js, API, PAGE);
   if (!keepScroll && changed) scrollTo(0, 0);          // to the top while it is still hidden, never a visible jump
   // one drawn frame of the new field and page before they fade in
   if (changed && !first) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -226,7 +254,7 @@ function drawMenu() {
     const a = el('a'); a.textContent = m.label;
     const ext = /^(https?:|mailto:)/.test(m.to);
     a.href = ext ? m.to : '#' + m.to;
-    if (ext) { a.target = '_blank'; a.rel = 'noopener'; }
+    if (ext) { a.target = '_blank'; a.rel = 'noopener'; a.classList.add('ext'); }
     else {
       const p = SITE.pages.find(p => p.slug === m.to);
       if (p === PAGE) a.classList.add('here');
@@ -316,13 +344,16 @@ const typeSub = it => [it.year, it.note].filter(Boolean).join(' · ').replace(/<
 /* ── blocks ───────────────────────────────────────────────────────── */
 function mk(b, i) {
   if (b.hidden && !PREVIEW) return null;
-  const node = BLOCKS[b.type] ? BLOCKS[b.type](b, i) : null;
+  let node = null;
+  try { node = b.type === 'custom' ? OWN[b.name]?.(b, i) : BLOCKS[b.type] ? BLOCKS[b.type](b, i) : null; } catch (e) { console.error(e); }
+  if (b.type === 'custom' && !node && PREVIEW) node = html('div', 'small', 'no block called \u201c' + esc(b.name || '') + '\u201d yet: add it with ULFUR.block() in Design \u2192 Code');
   if (!node) return null;
   node.classList.add('blk');
   if (b.width && b.width !== 'full') node.classList.add(b.width);
   if (b.align) node.classList.add(b.align);
   if (b.hidden) { node.classList.add('hiddenblk'); node.dataset.note = b.note || ''; }
   node.dataset.bi = i;
+  DESIGN.block(node, b);
   return node;
 }
 /* ── STAY: the front page's floating harp lives outside the page, so on the
@@ -331,7 +362,10 @@ function mk(b, i) {
 const frontFloat = () => (SITE.pages[0].blocks || []).find(b => b.type === 'float' && !b.hidden);
 function placeStay() {
   const S = $('#stay'), fb = frontFloat();
-  const home = PAGE === SITE.pages[0], keep = fb && (home || PAGE.keepFloat);
+  const home = PAGE === SITE.pages[0];
+  // on a free or blank front page the harp is a block like any other, placed with the rest
+  const own = home && /^(free|blank)$/.test(PAGE.layout || '');
+  const keep = fb && !own && (home || PAGE.keepFloat);
   if (keep && (!S.firstChild || S.dataset.src !== JSON.stringify(fb))) {
     S.replaceChildren(BLOCKS.float(fb)); S.dataset.src = JSON.stringify(fb);
   }
@@ -413,7 +447,7 @@ function render() {
   if (L === 'play') setPlayMode(playMode); else placePlay = null;
   document.fonts?.ready.then(() => requestAnimationFrame(measure));
   if (PREVIEW) page.querySelectorAll('[data-bi]').forEach(n => n.addEventListener('click', e => {
-    if (e.target.closest('a,button,.face,.float,iframe')) return;
+    if (e.target.closest('a,button,.face,.float,iframe') && !page.querySelector('.arrange')) return;
     parent.postMessage({ type: 'pick', index: +n.dataset.bi }, '*');
   }));
   startTick();
@@ -421,6 +455,11 @@ function render() {
 
 /* ════ the page layouts ════════════════════════════════════════════ */
 const LAYOUTS = {
+  /* FREE — every block stands exactly where it was put (js/design.js) */
+  free: P => freePage(P, mk, drifts, PREVIEW && !!window.ARRANGE),
+  /* BLANK — only the blocks, one after another, with no layout of ours */
+  blank(P) { const w = el('div', 'blank'); (P.blocks || []).forEach((b, i) => { const n = mk(b, i); n && w.append(n); }); return w; },
+
   /* ORBIT — a title as big as the screen, then text carried in glass
      lenses and pictures, drifting at different depths as you scroll */
   orbit(P) {
@@ -819,7 +858,15 @@ const BLOCKS = {
   text: b => html('div', 'text' + (b.big ? ' big' : ''), md(b.text)),
   small: b => html('div', 'small', md(b.text)),
   mono: b => html('div', 'mono', md(b.text)),
-  html: b => html('div', 'raw', b.html || ''),
+  html: b => { const d = html('div', 'raw', b.html || ''); CODE.wake(d); return d; },
+  video: b => {
+    const f = el('figure', 'film'), v = el('video');
+    v.src = b.src || ''; v.playsInline = true; v.controls = !!b.controls; v.loop = !!b.loop; v.preload = 'metadata';
+    if (b.poster) v.poster = b.poster;
+    if (b.auto) { v.muted = true; v.autoplay = true; }                 // browsers only start a film by themselves when it is silent
+    f.append(v); if (b.caption) f.append(html('small', 'caption', md(b.caption)));
+    return f;
+  },
   space: b => { const d = el('div', 'space'); d.style.setProperty('--n', b.size ?? 1); return d; },
   bullets: b => html('div', 'bullets', Array(b.count || 1).fill('•').join('<br>')),
   image: b => {
@@ -1212,6 +1259,9 @@ function wireKeys() {
 /* ── studio link (preview mode) ───────────────────────────────────── */
 async function onStudio(e) {
   const m = e.data || {};
+  if (m.type === 'arrange') { window.ARRANGE = m.on; if (PAGE?.layout === 'free') render(); return; }
+  if (m.type === 'design') { SITE.site = m.site; applySite(); dispatchEvent(new Event('resize')); return; }     // a slider in the Design panel: no redraw
+  if (m.type === 'css') { PAGE.css = m.css; PAGE.look = m.look; DESIGN.page(PAGE); return; }
   if (m.type === 'site') {
     SITE = m.site;
     applySite();

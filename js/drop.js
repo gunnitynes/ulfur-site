@@ -98,6 +98,8 @@ export class Drop {
   enter(o) {
     // a new choice while the last page's picture is still fading: that one goes at once
     if (this.portal) { if (this.portal.dataset.leaving) { this.portal.remove(); this.portal = null; } else return; }
+    // no sweeping picture (studio → Design → page changes): the page changes the way a link does
+    if (this.plain) { this.toggle(false); location.hash = o.slug; return; }
     const r = o.el.getBoundingClientRect();
     const cs = getComputedStyle(o.el), bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
     const top = r.top + bt, bot = innerHeight - r.bottom + bb;
@@ -136,7 +138,7 @@ export class Drop {
     const full = 'inset(0px 0px 0px 0px)';
     const sweep = p.animate(
       [{ clipPath: band, offset: 0 }, { clipPath: wide, offset: 0.42 }, { clipPath: full, offset: 1 }],
-      { duration: 1050, easing: 'cubic-bezier(.62,0,.3,1)', fill: 'forwards' });
+      { duration: 1050 * (this.pace || 1), easing: 'cubic-bezier(.62,0,.3,1)', fill: 'forwards' });
     // the page is built behind the picture while it is still opening
     // the page is built once the picture has covered the screen, so the
     // sweep itself never stutters while the next page is being made
@@ -152,7 +154,7 @@ export class Drop {
       await new Promise(res => setTimeout(res, 140));
       p.dataset.leaving = 1;
       const fade = p.animate([{ opacity: 1 }, { opacity: 0 }],
-        { duration: 1500, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+        { duration: 1500 * (this.pace || 1), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
       await fade.finished.catch(() => {});
       p.remove(); if (this.portal === p) this.portal = null;
     });

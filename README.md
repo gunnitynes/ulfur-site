@@ -69,6 +69,15 @@ listens to the harp.
 - `field`: 25 electromagnets drawn as field lines.
 - `shader`: your own GLSL in Shadertoy form, with `iLevel` and `iString(i)`.
 
+## Redesigning it
+
+Everything about the look can be changed from the studio, at four depths:
+**Design** (`site.design` → `js/design.js`), **Free / Blank page layouts** (`pos`
+and `mpos` on blocks), **Code** (`site.css`, `site.js`, `page.css`, `page.js`,
+with `window.ULFUR` as the handle) and **Files** (every file in this repository).
+`studio/sw.js` serves the draft at `studio/preview/`, only for the studio.
+`studio/rescue.html` stands alone and puts the whole site back if all else fails.
+
 ## The studio — `/studio/`
 
 Edit everything while the site plays beside you:
