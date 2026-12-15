@@ -172,7 +172,9 @@
      "direction": 102,
      "mouse_interaction": true,
      "mouse_sensitivity": 4,
-     "tintAlpha": 0
+     "tintAlpha": 0,
+     "beams": 1,
+     "faraday": 0.2
     }
    },
    "blocks": [

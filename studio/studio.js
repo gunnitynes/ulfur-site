@@ -5,15 +5,15 @@
    made with your own GitHub key. GitHub Pages rebuilds in ~1 minute.
    ════════════════════════════════════════════════════════════════════ */
 
-import { codeEditor, langOf } from './editor.js?v=20261215141149';
+import { codeEditor, langOf } from './editor.js?v=20261215205832';
 
 // The studio borrows two lists from the site's own code. If a change there is
 // broken, the studio must still open, so that it can be put right from here.
 let BACKDROPS = { none: { label: 'None (plain colour)', params: {} } }, SHADER_TEMPLATE = '', BROKEN = '';
 let TUNINGS = { harmonic: r => Array.from({ length: 25 }, (_, i) => r * (i + 1)) }, DEFAULTS = {}, STRINGS = 25, parseTuning = () => [];
 try {
-  ({ BACKDROPS, SHADER_TEMPLATE } = await import('../js/fields.js?v=20261215141149'));
-  ({ TUNINGS, DEFAULTS, STRINGS, parseTuning } = await import('../js/harp.js?v=20261215141149'));
+  ({ BACKDROPS, SHADER_TEMPLATE } = await import('../js/fields.js?v=20261215205832'));
+  ({ TUNINGS, DEFAULTS, STRINGS, parseTuning } = await import('../js/harp.js?v=20261215205832'));
 } catch (e) { BROKEN = String(e.message || e); console.error(e); }
 
 const $ = (s, el = document) => el.querySelector(s);

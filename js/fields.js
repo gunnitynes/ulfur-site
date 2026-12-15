@@ -20,7 +20,7 @@
    studio's sliders automatically.
    ════════════════════════════════════════════════════════════════════ */
 
-import { HARP, STRINGS } from './harp.js?v=20261215141149';
+import { HARP, STRINGS } from './harp.js?v=20261215205832';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -142,13 +142,15 @@ void main(){
       mouse_sensitivity: { min: 0, max: 100, step: 1, def: 30, label: 'Mouse strength' },
       waves:    { min: 0, max: 3, step: 0.01, def: 1, label: 'Touch waves' },
       faraday:  { min: 0, max: 3, step: 0.01, def: 1, label: 'Faraday waves (strings)' },
+      beams:    { min: 0, max: 2, step: 0.01, def: 0, label: 'Beams from the harp (strings)' },
       shine:    { min: 0, max: 1.5, step: 0.01, def: 0.5, label: 'Shine on the surface' },
       tint:     { type: 'color', def: '#000000', label: 'Tint' },
       tintAlpha:{ min: 0, max: 1, step: 0.01, def: 0, label: 'Tint amount' },
       listen:   { min: 0, max: 1, step: 0.01, def: 0.7, label: 'Listens to the harp' },
     },
     frag: `
-uniform float scaleX, scaleY, grain, waves, faraday, shine, tintAlpha, listen;
+uniform float u_beamY;   // device px: how far the harp is above the canvas's centre
+uniform float scaleX, scaleY, grain, waves, faraday, beams, shine, tintAlpha, listen;
 uniform vec3 tint;
 uniform sampler2D u_flow; uniform sampler2D u_wave; uniform float u_hasWave;
 uniform vec2 u_flowOff; uniform vec4 u_far[8]; uniform float u_farPhase[8];
@@ -194,6 +196,14 @@ void main(){
   // Faraday crests catch the light: the chord drawn as a lattice on the surface
   float cr = max(crest, 0.);
   col += faraday * (cr*cr*1.1 + cr*.12) * vec3(.85,.93,1.) * (.6 + .4*dot(col, vec3(.33)));
+  // the front page's beams: every string lights its own two wedges round the harp,
+  // seen through the moving surface, so their edges bend with it
+  if (beams > 0.) {
+    vec2 b = c + off*.14; b.y += u_beamY/u_dpr;
+    float wedge = PI/24., k = floor((atan(-b.y, b.x) - u_time*.015)/wedge);
+    float e = pow(u_str[int(mod(mod(k, 25.) + 25., 25.))], .65) * beams;   // (.65: the light stays a little longer on a dark picture)
+    col = mix(col, pow(col, vec3(.55)) * vec3(1.12,1.2,1.28), min(e, 1.2)) + vec3(.8,.9,1.) * e * .05;   // the light brings out the picture
+  }
   col = mix(col, tint, tintAlpha);
   outColor = vec4(col, u_fade);
 }` },
@@ -1078,6 +1088,8 @@ export class Fields {
       gl.uniform4f(L.u_sA, ...sh.a); gl.uniform4f(L.u_sB, ...sh.b); gl.uniform1f(L.u_st, e);
     }
     L.u_kmouse && gl.uniform2f(L.u_kmouse, 0.005 * this.kmouse[0], 0.005 * this.kmouse[1]);
+    // the harp rides up with the page; its beams go with it, but never so far that they leave the screen
+    L.u_beamY && gl.uniform1f(L.u_beamY, this.cshift + Math.min(this.scroll, innerHeight * 0.85) * dpr);
     L.u_cshift && gl.uniform1f(L.u_cshift, this.cshift - (this.pushY || 0) * dpr);
     const t2 = this.tex2 || this.blank;
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t2.t); L.u_tex2 && gl.uniform1i(L.u_tex2, 3);
